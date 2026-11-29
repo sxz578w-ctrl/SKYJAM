@@ -8,6 +8,10 @@ const ANCHOR_USE_RANGE: float = 5.2
 const EXIT_RANGE: float = 4.2
 const STORM_RATE: float = 0.27
 const TOOL_COOLDOWN_MSEC: int = 550
+const WEATHER_CONDUIT_POSITION: Vector3 = Vector3(0.0, 0.0, 0.0)
+const WEATHER_COMBO_RADIUS: float = 5.5
+const WEATHER_COMBO_WINDOW_MSEC: int = 9000
+const RESCUE_FALL_HEIGHT: float = -4.5
 
 const PLAYER_COLORS: Array[Color] = [
 	Color(0.20, 0.76, 0.86),
@@ -40,6 +44,18 @@ var _last_tool_use: Dictionary = {}
 var _sync_timer: float = 0.0
 var _tool_uses: int = 0
 var _wrong_tool_uses: int = 0
+var _combo_sequence: Array[String] = []
+var _combo_last_action_msec: int = 0
+var _combo_total: int = 0
+var _rescue_count: int = 0
+var _weather_event_type: String = ""
+var _weather_event_time_left: float = 0.0
+var _next_weather_event_in: float = 28.0
+var _weather_event_pulse_timer: float = 0.0
+var _rescue_check_timer: float = 0.0
+var _weather_conduit: Node3D
+var _combo_status_label: Label
+var _event_status_label: Label
 var _paused: bool = false
 
 var _is_english: bool = false
@@ -101,7 +117,13 @@ func _ensure_world_initialized() -> void:
 func _process(delta: float) -> void:
 	if _game_started and not _mission_finished and not _paused and multiplayer.is_server():
 		_mission_elapsed += delta
-		_storm_pressure = GameRules.normalize_storm(_storm_pressure + STORM_RATE * delta)
+		_update_dynamic_weather(delta)
+		var storm_rate: float = GameRules.event_storm_rate(STORM_RATE, _weather_event_type)
+		_storm_pressure = GameRules.normalize_storm(_storm_pressure + storm_rate * delta)
+		_rescue_check_timer += delta
+		if _rescue_check_timer >= 0.25:
+			_rescue_check_timer = 0.0
+			_check_for_fallen_players()
 		_sync_timer += delta
 		if _sync_timer >= 0.20:
 			_sync_timer = 0.0
@@ -411,6 +433,67 @@ func _build_anchors() -> void:
 	_create_anchor("WIND", "wind", Vector3(-7.2, 0.12, -4.5), Color(0.35, 0.86, 0.98))
 	_create_anchor("RAIN", "rain", Vector3(7.2, 0.12, -4.5), Color(0.34, 0.72, 0.98))
 	_create_anchor("LIGHTNING", "lightning", Vector3(0.0, 0.12, -11.0), Color(0.94, 0.82, 0.31))
+	_build_weather_conduit()
+
+func _build_weather_conduit() -> void:
+	_weather_conduit = Node3D.new()
+	_weather_conduit.name = "WeatherConduit"
+	_weather_conduit.position = WEATHER_CONDUIT_POSITION
+	add_child(_weather_conduit)
+
+	var base := MeshInstance3D.new()
+	var base_mesh := CylinderMesh.new()
+	base_mesh.top_radius = 2.0
+	base_mesh.bottom_radius = 2.35
+	base_mesh.height = 0.42
+	base.mesh = base_mesh
+	base.position.y = 0.22
+	base.material_override = _material(Color(0.16, 0.28, 0.40), 0.38)
+	_weather_conduit.add_child(base)
+
+	var ring := MeshInstance3D.new()
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 1.62
+	ring_mesh.outer_radius = 1.82
+	ring_mesh.ring_segments = 36
+	ring.mesh = ring_mesh
+	ring.position.y = 0.55
+	ring.material_override = _material(Color(0.34, 0.82, 0.96), 0.22)
+	_weather_conduit.add_child(ring)
+
+	var crystal := MeshInstance3D.new()
+	var crystal_mesh := SphereMesh.new()
+	crystal_mesh.radius = 0.78
+	crystal_mesh.height = 1.56
+	crystal.mesh = crystal_mesh
+	crystal.position.y = 1.65
+	crystal.material_override = _material(Color(0.36, 0.82, 0.98), 0.16)
+	_weather_conduit.add_child(crystal)
+
+	var crystal_light := OmniLight3D.new()
+	crystal_light.position.y = 1.65
+	crystal_light.light_color = Color(0.34, 0.78, 1.0)
+	crystal_light.light_energy = 1.35
+	crystal_light.omni_range = 7.5
+	_weather_conduit.add_child(crystal_light)
+
+	var marker := Label3D.new()
+	marker.text = "منصة تناغم الطقس" if not _is_english else "WEATHER CONDUIT"
+	marker.position.y = 2.85
+	marker.font_size = 42
+	marker.pixel_size = 0.004
+	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	marker.modulate = Color(0.92, 0.98, 1.0)
+	_weather_conduit.add_child(marker)
+
+	var hint := Label3D.new()
+	hint.text = "ادمج أداتين أو ثلاثاً خلال 9 ثوانٍ" if not _is_english else "Combine 2 or 3 tools within 9 seconds"
+	hint.position.y = 2.35
+	hint.font_size = 24
+	hint.pixel_size = 0.004
+	hint.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	hint.modulate = Color(1.0, 0.86, 0.48)
+	_weather_conduit.add_child(hint)
 
 func _create_anchor(label_text: String, tool_type: String, position: Vector3, color: Color) -> void:
 	var anchor := Node3D.new()
