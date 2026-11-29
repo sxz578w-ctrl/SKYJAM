@@ -3,7 +3,7 @@ extends Control
 signal start_requested
 signal multiplayer_requested
 signal language_changed(is_english: bool)
-signal theme_changed(is_light: bool)
+signal appearance_changed(is_light: bool)
 
 const MENU_BACKGROUND: Texture2D = preload("res://assets/skyjam_menu.svg")
 const APP_ICON: Texture2D = preload("res://assets/skyjam_icon.svg")
@@ -401,7 +401,7 @@ func _toggle_language() -> void:
 func _toggle_theme() -> void:
 	_light_theme = not _light_theme
 	_refresh_theme()
-	theme_changed.emit(_light_theme)
+	appearance_changed.emit(_light_theme)
 
 func set_language(value: bool) -> void:
 	_is_english = value
