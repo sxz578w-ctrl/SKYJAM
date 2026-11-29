@@ -23,7 +23,7 @@ func _initialize() -> void:
 
 	var clamped_position: Vector3 = GameRules.clamp_player_position(Vector3(200.0, -8.0, -200.0))
 	assert(is_equal_approx(clamped_position.x, 13.5), "X position must be clamped.")
-	assert(is_equal_approx(clamped_position.y, 0.0), "Y position must be clamped.")
+	assert(is_equal_approx(clamped_position.y, -6.0), "Y position must stay above the rescue detection floor.")
 	assert(is_equal_approx(clamped_position.z, -13.5), "Z position must be clamped.")
 
 	var wind_rain: Array[String] = ["wind", "rain"]
