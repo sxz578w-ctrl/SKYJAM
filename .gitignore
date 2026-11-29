@@ -1,0 +1,15 @@
+# Godot generated data
+.godot/
+.import/
+.export/
+
+# Generated exports
+build/
+export.cfg
+export_credentials.cfg
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
