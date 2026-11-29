@@ -29,6 +29,9 @@ var _storm_pressure: float = 8.0
 var _mission_elapsed: float = 0.0
 var _mission_finished: bool = false
 var _mission_success: bool = false
+var _game_started: bool = false
+var _loading_finished: bool = false
+var _loading_elapsed: float = 0.0
 var _selected_tool: String = "wind"
 var _last_tool_use: Dictionary = {}
 var _sync_timer: float = 0.0
@@ -59,6 +62,15 @@ var _ip_input: LineEdit
 var _report_panel: PanelContainer
 var _report_label: Label
 var _mobile_jump_button: Button
+var _gameplay_panel: PanelContainer
+var _main_menu_root: Control
+var _loading_screen: Control
+var _loading_progress: ProgressBar
+var _loading_status: Label
+var _menu_modal: Control
+var _menu_modal_title: Label
+var _menu_modal_body: Label
+var _pause_overlay: Control
 
 func _ready() -> void:
 	_configure_input()
@@ -75,7 +87,26 @@ func _ready() -> void:
 	set_process(true)
 
 func _process(delta: float) -> void:
-	if not _mission_finished and not _paused and multiplayer.is_server():
+	if not _loading_finished:
+		_loading_elapsed += delta
+		if is_instance_valid(_loading_progress):
+			_loading_progress.value = clampf(_loading_elapsed / 1.85 * 100.0, 0.0, 100.0)
+		if is_instance_valid(_loading_status):
+			if _loading_elapsed < 0.55:
+				_loading_status.text = "تهيئة عالم الجزر العائمة" if not _is_english else "Preparing floating islands"
+			elif _loading_elapsed < 1.15:
+				_loading_status.text = "تجهيز طاقم الطقس" if not _is_english else "Preparing the weather crew"
+			else:
+				_loading_status.text = "ضبط أجهزة الطقس" if not _is_english else "Calibrating weather anchors"
+		if _loading_elapsed >= 1.85:
+			_loading_finished = true
+			if is_instance_valid(_loading_screen):
+				_loading_screen.visible = false
+			if is_instance_valid(_main_menu_root):
+				_main_menu_root.visible = true
+		return
+
+	if _game_started and not _mission_finished and not _paused and multiplayer.is_server():
 		_mission_elapsed += delta
 		_storm_pressure = GameRules.normalize_storm(_storm_pressure + STORM_RATE * delta)
 		_sync_timer += delta
@@ -84,7 +115,9 @@ func _process(delta: float) -> void:
 			_publish_game_state()
 		if _storm_pressure >= GameRules.MAX_STORM_PRESSURE:
 			_finish_mission(false)
-	_update_hud()
+
+	if _game_started:
+		_update_hud()
 
 func _configure_input() -> void:
 	_add_key_action("move_forward", KEY_W)
@@ -175,10 +208,11 @@ func _build_island() -> void:
 	island.add_child(grass_visual)
 
 	var underside := MeshInstance3D.new()
-	var underside_mesh := ConeMesh.new()
+	var underside_mesh := CylinderMesh.new()
 	underside_mesh.top_radius = 10.8
 	underside_mesh.bottom_radius = 2.2
 	underside_mesh.height = 7.0
+	underside_mesh.radial_segments = 48
 	underside.mesh = underside_mesh
 	underside.position.y = -4.8
 	underside.material_override = _material(Color(0.24, 0.28, 0.36))
@@ -342,6 +376,7 @@ func _spawn_player(peer_id: int) -> void:
 	player.set_multiplayer_authority(peer_id, true)
 	_players_root.add_child(player)
 	player.global_position = _spawn_position(peer_id)
+	player.set_physics_process(_game_started)
 	var color: Color = PLAYER_COLORS[(peer_id - 1) % PLAYER_COLORS.size()]
 	player.call("set_body_color", color)
 	_players[peer_id] = player
@@ -760,23 +795,23 @@ func _build_interface() -> void:
 	_joystick = joystick_script_instance
 	_joystick.visible = OS.has_feature("android")
 
-	var tool_panel := PanelContainer.new()
-	tool_panel.anchor_left = 1.0
-	tool_panel.anchor_top = 1.0
-	tool_panel.anchor_right = 1.0
-	tool_panel.anchor_bottom = 1.0
-	tool_panel.offset_left = -218.0
-	tool_panel.offset_top = -202.0
-	tool_panel.offset_right = -18.0
-	tool_panel.offset_bottom = -18.0
-	_style_panel(tool_panel)
-	_ui_root.add_child(tool_panel)
+	_gameplay_panel = PanelContainer.new()
+	_gameplay_panel.anchor_left = 1.0
+	_gameplay_panel.anchor_top = 1.0
+	_gameplay_panel.anchor_right = 1.0
+	_gameplay_panel.anchor_bottom = 1.0
+	_gameplay_panel.offset_left = -218.0
+	_gameplay_panel.offset_top = -202.0
+	_gameplay_panel.offset_right = -18.0
+	_gameplay_panel.offset_bottom = -18.0
+	_style_panel(_gameplay_panel)
+	_ui_root.add_child(_gameplay_panel)
 
 	var tool_grid := GridContainer.new()
 	tool_grid.columns = 2
 	tool_grid.add_theme_constant_override("h_separation", 8)
 	tool_grid.add_theme_constant_override("v_separation", 8)
-	tool_panel.add_child(tool_grid)
+	_gameplay_panel.add_child(tool_grid)
 
 	_tool_buttons["wind"] = _make_button("ريح  [1]", Vector2(92, 58))
 	_tool_buttons["rain"] = _make_button("مطر  [2]", Vector2(92, 58))
@@ -808,6 +843,12 @@ func _build_interface() -> void:
 
 	_build_network_panel()
 	_build_report_panel()
+	_build_menu_and_loading()
+	_build_pause_overlay()
+	_hud_panel.visible = false
+	_gameplay_panel.visible = false
+	_joystick.visible = false
+	_toast_label.visible = false
 	_style_panel(_hud_panel)
 	_refresh_interface()
 
