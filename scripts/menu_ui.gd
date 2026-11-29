@@ -359,7 +359,7 @@ func _build_menu_card() -> void:
 	small_row.add_child(_exit_button)
 
 func _build_footer() -> void:
-	_footer_label = _label("SKYJAM  •  نسخة اختبار مبكر 0.1.0   |   الإطلاق التجاري المستهدف: PC", 13, Color(0.91, 0.96, 1.0))
+	_footer_label = _label("SKYJAM  •  نسخة اختبار مبكر 0.1.1   |   الإطلاق التجاري المستهدف: PC", 13, Color(0.91, 0.96, 1.0))
 	_footer_label.anchor_left = 0.02
 	_footer_label.anchor_top = 0.955
 	_footer_label.anchor_right = 0.98
@@ -479,7 +479,7 @@ func _build_loading_screen() -> void:
 	_style_progress(_loading_bar, Color(0.035, 0.10, 0.19), Color(0.98, 0.72, 0.28))
 	center.add_child(_loading_bar)
 
-	var version := _label("BUILD 0.1.0  •  EARLY PLAYTEST", 12, Color(0.65, 0.83, 0.96))
+	var version := _label("BUILD 0.1.1  •  EARLY PLAYTEST", 12, Color(0.65, 0.83, 0.96))
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	center.add_child(version)
 
@@ -564,7 +564,7 @@ func _refresh_language() -> void:
 	_profile_detail.text = "LEVEL 01   •   0 / 100 XP" if _is_english else "المستوى 01   •   0 / 100 خبرة"
 	_mission_title.text = "FIRST MISSION" if _is_english else "مهمتك الأولى"
 	_mission_detail.text = "Stabilize the Wind, Rain, and Lightning anchors before the storm consumes the island." if _is_english else "أصلح أجهزة الرياح والمطر والبرق قبل أن تبتلع العاصفة الجزيرة."
-	_footer_label.text = "SKYJAM  •  EARLY PLAYTEST 0.1.0  |  COMMERCIAL TARGET: PC" if _is_english else "SKYJAM  •  نسخة اختبار مبكر 0.1.0   |   الإطلاق التجاري المستهدف: PC"
+	_footer_label.text = "SKYJAM  •  EARLY PLAYTEST 0.1.1  |  COMMERCIAL TARGET: PC" if _is_english else "SKYJAM  •  نسخة اختبار مبكر 0.1.1   |   الإطلاق التجاري المستهدف: PC"
 	_update_modal_buttons()
 
 func _refresh_theme() -> void:
