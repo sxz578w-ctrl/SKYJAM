@@ -4,41 +4,36 @@
 
 ## Platform policy
 - **Windows PC:** only planned commercial launch platform.
-- **Android:** internal/closed QA build only. No public Android release is planned for this milestone.
+- **Android:** internal/closed QA build only; no public Android release is planned in this milestone.
 
-## Current playable preview
-- Original floating-island menu background and SKYJAM application icon.
-- Animated loading screen and Arabic-first main menu.
-- English/Arabic interface toggle and dark/light menu appearance.
-- Main menu actions: start mission, LAN multiplayer, settings, controls guide, exit.
-- Pause overlay, mission result report, and restart flow.
-- Procedural 3D floating island, airship, towers, trees, crates, and low-poly scenery.
-- Stylized crew character with player-specific colors, hat, scarf, backpack, face, arms, and boots.
-- Third-person movement and camera.
+## Version 0.1.1 — startup/menu update
+- Main menu and loading UI are built before the 3D world.
+- The gameplay island and physics are initialized only after Start Adventure or LAN Host/Join.
+- Arabic-first title screen, English toggle, dark/light menu theme.
+- Player profile panel, level progress bar, currency counters, utility shortcuts.
+- Daily tasks, challenges, achievements, store preview, statistics, settings, and guide panels.
+- Custom background artwork and SKYJAM app icon.
+- Mission loading overlay during world creation.
+- Startup UI automated test checks menu controls and deferred 3D initialization.
+
+## Current playable prototype
+- One procedural 3D floating island and third-person player.
 - Three weather anchors and matching tools: Wind, Rain, Lightning.
 - Rising Storm Pressure and extraction objective.
 - Physical crates affected by the wind tool.
-- Local save profile and Incident Report.
+- Incident Report and local profile persistence.
 - Android touch joystick, camera drag, and on-screen controls.
-- ENet host/join for trusted local-network QA.
-- GitHub Actions validation and Windows/Android export.
+- ENet host/join over a trusted local network for closed testing.
+- GitHub Actions validation, runtime smoke test, gameplay tests, Windows export, and Android QA APK export.
 
-## Open the project on Android
-1. Install the official Godot 4.7.2 Android Editor.
-2. Download this repository as a ZIP from GitHub.
-3. Extract the ZIP on your phone.
-4. Import the folder containing project.godot in Godot Editor.
-5. Open and run scenes/main.tscn.
+## Open on Android
+1. Remove the older SKYJAM QA installation before installing this build. The CI workflow creates a temporary debug signing key for each build.
+2. Download the SKYJAM Android QA ZIP from the latest workflow artifact.
+3. Extract SKYJAM_QA.apk and install it.
+4. Open the game in landscape mode. The loading screen should lead to the SKYJAM title menu.
 
-Official Android editor: https://godotengine.org/download/android/
-
-## Build downloads
-Pushes to main trigger GitHub Actions. Successful runs upload:
-- SKYJAM-Windows-Preview
-- SKYJAM-Android-QA
-
-Open the latest workflow run:
-https://github.com/sxz578w-ctrl/SKYJAM/actions
+## PC build
+The workflow exports a Windows preview artifact. Windows is the current commercial target; Android remains QA only.
 
 ## Controls
 
@@ -64,16 +59,8 @@ https://github.com/sxz578w-ctrl/SKYJAM/actions
 - docs/PRODUCT_ARCHITECTURE.md — vision, competition, UX, architecture, data model, and roadmap.
 - docs/SECURITY_AND_QA.md — security boundaries and release gates.
 - docs/DEVELOPMENT_ROADMAP.md — production phases.
-- GDD and TDD files remain the design baseline.
+- docs/ART_DIRECTION.md — title screen, icon, loading, and visual design system.
+- GDD and TDD remain the design baseline.
 
-## CI checks
-The GitHub Actions pipeline:
-1. Imports the project and fails on script parse errors.
-2. Starts the main scene and fails on runtime script errors.
-3. Runs gameplay rule tests.
-4. Verifies the loading screen, main menu, camera, app icon, and menu background.
-5. Exports Windows Desktop.
-6. Exports Android QA APK.
-
-## Release status
-This is an actively tested pre-release prototype, not a certified production release. Steamworks integration, final character/environment animation, final audio, authoritative online multiplayer, full device performance certification, and store readiness remain release blockers.
+## Release blockers
+This is still an early playable prototype, not a production release. Steamworks integration, complete content and animation, finished sound, complete progression/economy, full multiplayer validation, performance certification, accessibility/localization review, and final store readiness remain open.
