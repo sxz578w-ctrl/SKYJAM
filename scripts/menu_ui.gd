@@ -491,7 +491,7 @@ func _open_modal(mode: String) -> void:
 	match mode:
 		"guide":
 			_modal_title.text = "كيف تلعب؟" if not _is_english else "HOW TO PLAY"
-			_modal_body.text = "1. اختر أداة الطقس المناسبة لكل جهاز.\n2. ثبّت أجهزة الرياح والمطر والبرق.\n3. راقب ضغط العاصفة وتعاون مع الطاقم.\n4. عد إلى منصة السفينة لإتمام المهمة." if not _is_english else "1. Select the matching weather tool for each anchor.\n2. Stabilize Wind, Rain, and Lightning.\n3. Watch the storm meter and help your crew.\n4. Return to the airship pad to extract."
+			_modal_body.text = "1. استخدم أدوات الطقس عند الأجهزة لتثبيتها.\n2. اقترب من بلورة التناغم وادمج أداتين مختلفتين خلال 9 ثوانٍ للحصول على تعزيز.\n3. أضف الأداة الثالثة لتنفيذ التناغم الخارق.\n4. استعد لأحداث الطقس المتغيرة، وساعد زملاءك إذا سقطوا.\n5. ثبّت الأجهزة الثلاثة ثم عد إلى منصة السفينة." if not _is_english else "1. Use each weather tool at its matching anchor.\n2. At the central Weather Conduit, combine two different tools within 9 seconds for a boost.\n3. Add the third tool for a Super Combo.\n4. React to dynamic weather and rescue fallen crewmates.\n5. Stabilize all anchors and return to the airship pad."
 		"settings":
 			_modal_title.text = "الإعدادات" if not _is_english else "SETTINGS"
 			_modal_body.text = "خصّص لغة الواجهة والمظهر. يمكن تغييرهما أثناء اللعب." if not _is_english else "Customize the interface language and appearance. Both can be changed at any time."
