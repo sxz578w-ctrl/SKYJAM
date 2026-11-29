@@ -1253,13 +1253,37 @@ func _build_interface() -> void:
 	_toast_label.anchor_right = 0.5
 	_toast_label.anchor_bottom = 0.0
 	_toast_label.offset_left = -250.0
-	_toast_label.offset_top = 112.0
+	_toast_label.offset_top = 164.0
 	_toast_label.offset_right = 250.0
-	_toast_label.offset_bottom = 158.0
+	_toast_label.offset_bottom = 204.0
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_label.add_theme_font_size_override("font_size", 20)
 	_toast_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.48))
 	_ui_root.add_child(_toast_label)
+
+	_combo_status_label = Label.new()
+	_combo_status_label.anchor_left = 0.22
+	_combo_status_label.anchor_top = 0.0
+	_combo_status_label.anchor_right = 0.78
+	_combo_status_label.anchor_bottom = 0.0
+	_combo_status_label.offset_top = 100.0
+	_combo_status_label.offset_bottom = 132.0
+	_combo_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_combo_status_label.add_theme_font_size_override("font_size", 16)
+	_combo_status_label.add_theme_color_override("font_color", Color(0.73, 0.92, 1.0))
+	_ui_root.add_child(_combo_status_label)
+
+	_event_status_label = Label.new()
+	_event_status_label.anchor_left = 0.22
+	_event_status_label.anchor_top = 0.0
+	_event_status_label.anchor_right = 0.78
+	_event_status_label.anchor_bottom = 0.0
+	_event_status_label.offset_top = 132.0
+	_event_status_label.offset_bottom = 162.0
+	_event_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_event_status_label.add_theme_font_size_override("font_size", 15)
+	_event_status_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.43))
+	_ui_root.add_child(_event_status_label)
 
 	_build_network_panel()
 	_build_report_panel()
@@ -1269,6 +1293,8 @@ func _build_interface() -> void:
 	_gameplay_panel.visible = false
 	_joystick.visible = false
 	_toast_label.visible = false
+	_combo_status_label.visible = false
+	_event_status_label.visible = false
 	_style_panel(_hud_panel)
 	_refresh_interface()
 
@@ -1350,6 +1376,8 @@ func _start_mission() -> void:
 	_hud_panel.visible = true
 	_gameplay_panel.visible = true
 	_toast_label.visible = true
+	_combo_status_label.visible = true
+	_event_status_label.visible = true
 	_joystick.visible = OS.has_feature("android")
 	for player_value in _players.values():
 		if is_instance_valid(player_value):
@@ -1385,6 +1413,8 @@ func _return_to_main_menu() -> void:
 	_gameplay_panel.visible = false
 	_joystick.visible = false
 	_toast_label.visible = false
+	_combo_status_label.visible = false
+	_event_status_label.visible = false
 	if is_instance_valid(_menu_ui):
 		_menu_ui.visible = true
 
@@ -1610,6 +1640,44 @@ func _update_hud() -> void:
 	else:
 		_hud_label.text = "%s     %s     الوقت %s     الأداة %s" % [storm_text, objectives_text, time_text, tool_text]
 
+	if is_instance_valid(_combo_status_label):
+		if _combo_sequence.is_empty():
+			_combo_status_label.text = "WEATHER CONDUIT: combine two different tools" if _is_english else "منصة التناغم: ادمج أداتين مختلفتين قرب البلورة"
+		elif _combo_sequence.size() == 1:
+			var first_tool: String = _tool_display_name(_combo_sequence[0])
+			_combo_status_label.text = ("Combo: %s — add another tool within 9s" % first_tool) if _is_english else ("بدأ التناغم بـ %s — أضف أداة مختلفة خلال 9 ثوانٍ" % first_tool)
+		else:
+			var first_name: String = _tool_display_name(_combo_sequence[0])
+			var second_name: String = _tool_display_name(_combo_sequence[1])
+			_combo_status_label.text = ("%s + %s ready — add the third tool for SUPER COMBO" % [first_name, second_name]) if _is_english else ("%s + %s اكتمل — أضف الأداة الثالثة لتناغم خارق" % [first_name, second_name])
+
+	if is_instance_valid(_event_status_label):
+		if not _weather_event_type.is_empty():
+			var seconds_left: int = int(ceil(_weather_event_time_left))
+			_event_status_label.text = "%s  •  %ds" % [_weather_event_display_name(_weather_event_type), seconds_left]
+		else:
+			var next_seconds: int = int(ceil(maxf(_next_weather_event_in, 0.0)))
+			_event_status_label.text = ("NEXT WEATHER EVENT IN %ds" % next_seconds) if _is_english else ("الحدث الجوي التالي خلال %d ثانية" % next_seconds)
+
+func _weather_event_display_name(event_type: String) -> String:
+	if _is_english:
+		match event_type:
+			"wind_gust":
+				return "WIND GUST"
+			"rain_surge":
+				return "RAIN SURGE"
+			"lightning_surge":
+				return "LIGHTNING SURGE"
+	else:
+		match event_type:
+			"wind_gust":
+				return "هبات رياح قوية"
+			"rain_surge":
+				return "أمطار غزيرة"
+			"lightning_surge":
+				return "اندفاع البرق"
+	return ""
+
 func _tool_display_name(tool: String) -> String:
 	if _is_english:
 		match tool:
@@ -1649,7 +1717,12 @@ func _translate_to_english(arabic_text: String) -> String:
 		"المطر يخفف ضغط العاصفة قليلاً": "Rain cooled the storm slightly",
 		"اقترب من جهاز البرق لتوصيل الطاقة": "Move near the lightning anchor to charge it",
 		"ثبّت أجهزة الطقس الثلاثة أولاً": "Stabilize all three anchors first",
-		"عد إلى منصة السفينة الصفراء": "Return to the yellow airship pad"
+		"عد إلى منصة السفينة الصفراء": "Return to the yellow airship pad",
+		"هدأ الطقس مؤقتاً": "The weather has settled for now",
+		"حدث طقس: هبات رياح قوية — انتبهوا للشحنة والطاقم": "DYNAMIC EVENT: WIND GUST — loose cargo and crew may be pushed",
+		"حدث طقس: أمطار غزيرة — ضغط العاصفة ينخفض": "DYNAMIC EVENT: RAIN SURGE — storm pressure is falling",
+		"حدث طقس: اندفاع البرق — ضغط العاصفة يرتفع بسرعة": "DYNAMIC EVENT: LIGHTNING SURGE — storm pressure is rising faster",
+		"تم إنقاذ أحد أفراد الطاقم! +6 ضغط عاصفة": "Crew rescue! +6 storm pressure"
 	}
 	return str(translations.get(arabic_text, arabic_text))
 
