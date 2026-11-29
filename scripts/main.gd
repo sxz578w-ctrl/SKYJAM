@@ -712,6 +712,13 @@ func _build_interface() -> void:
 	header.add_theme_constant_override("separation", 12)
 	_hud_panel.add_child(header)
 
+	if OS.has_feature("android"):
+		var qa_badge := Label.new()
+		qa_badge.text = "QA BUILD • NOT FOR PUBLIC RELEASE"
+		qa_badge.add_theme_font_size_override("font_size", 12)
+		qa_badge.add_theme_color_override("font_color", Color(1.0, 0.76, 0.30))
+		header.add_child(qa_badge)
+
 	var brand := Label.new()
 	brand.text = "SKYJAM"
 	brand.add_theme_font_size_override("font_size", 27)
