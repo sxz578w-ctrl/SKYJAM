@@ -29,11 +29,29 @@ jobs:
       - name: Print engine version
         run: godot --version
 
-      - name: Import project and parse scripts
-        run: godot --headless --editor --path . --quit
+      - name: Import project and fail on script parse errors
+        shell: bash
+        run: |
+          set +e
+          godot --headless --editor --path . --quit --log-file /tmp/skyjam-import.log
+          GODOT_STATUS=$?
+          cat /tmp/skyjam-import.log
+          if [ "$GODOT_STATUS" -ne 0 ] || grep -Eiq "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/skyjam-import.log; then
+            echo "Godot import or GDScript parsing failed."
+            exit 1
+          fi
 
-      - name: Launch main scene smoke test
-        run: godot --headless --path . --quit-after 4
+      - name: Launch main scene and fail on runtime script errors
+        shell: bash
+        run: |
+          set +e
+          godot --headless --path . --quit-after 150 --log-file /tmp/skyjam-runtime.log
+          GODOT_STATUS=$?
+          cat /tmp/skyjam-runtime.log
+          if [ "$GODOT_STATUS" -ne 0 ] || grep -Eiq "SCRIPT ERROR|Parse Error|Failed to load script|Invalid call" /tmp/skyjam-runtime.log; then
+            echo "SKYJAM main scene failed during startup."
+            exit 1
+          fi
 
       - name: Run gameplay rules tests
         run: godot --headless --path . --script res://tests/test_rules.gd
