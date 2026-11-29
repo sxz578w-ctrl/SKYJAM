@@ -12,6 +12,7 @@ var _is_english: bool = false
 var _light_theme: bool = false
 var _loading_elapsed: float = 0.0
 var _loading_complete: bool = false
+var _background_shade: ColorRect
 
 var _loading_root: Control
 var _loading_bar: ProgressBar
@@ -80,11 +81,11 @@ func _build_main_menu() -> void:
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_main_root.add_child(background)
 
-	var shade := ColorRect.new()
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.015, 0.055, 0.11, 0.31)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_main_root.add_child(shade)
+	_background_shade = ColorRect.new()
+	_background_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_background_shade.color = Color(0.015, 0.055, 0.11, 0.31)
+	_background_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_main_root.add_child(_background_shade)
 
 	_build_profile_card()
 	_build_mission_card()
@@ -430,10 +431,24 @@ func _refresh_language() -> void:
 	_update_modal_buttons()
 
 func _refresh_theme() -> void:
-	if _light_theme:
-		_theme_button.text = "☾"
-	else:
-		_theme_button.text = "☼"
+	_theme_button.text = "☾" if _light_theme else "☼"
+	if is_instance_valid(_background_shade):
+		_background_shade.color = Color(0.015, 0.055, 0.11, 0.12) if _light_theme else Color(0.015, 0.055, 0.11, 0.31)
+	if is_instance_valid(_main_root):
+		for item in _main_root.find_children("*", "PanelContainer", true, false):
+			var panel := item as PanelContainer
+			if panel == null:
+				continue
+			var style := StyleBoxFlat.new()
+			style.bg_color = Color(0.18, 0.34, 0.48, 0.94) if _light_theme else Color(0.025, 0.075, 0.14, 0.91)
+			style.border_color = Color(0.94, 0.77, 0.46, 0.98)
+			style.set_border_width_all(2)
+			style.set_corner_radius_all(20)
+			style.content_margin_left = 18
+			style.content_margin_right = 18
+			style.content_margin_top = 13
+			style.content_margin_bottom = 13
+			panel.add_theme_stylebox_override("panel", style)
 	_update_modal_buttons()
 
 func _label(value: String, font_size: int, color: Color) -> Label:
