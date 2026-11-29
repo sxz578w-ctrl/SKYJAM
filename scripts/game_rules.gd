@@ -19,7 +19,7 @@ static func can_extract(active_count: int, total_count: int, distance_to_exit: f
 static func clamp_player_position(position: Vector3) -> Vector3:
 	return Vector3(
 		clampf(position.x, -PLAYER_WORLD_LIMIT, PLAYER_WORLD_LIMIT),
-		clampf(position.y, 0.0, 12.0),
+		clampf(position.y, -6.0, 12.0),
 		clampf(position.z, -PLAYER_WORLD_LIMIT, PLAYER_WORLD_LIMIT)
 	)
 
