@@ -123,3 +123,35 @@ The current ENet transport is for LAN QA. It is not a secure public matchmaking 
 - Avoid high-cost real-time water simulation, full-world rigidbody replication, and large particle systems in MVP.
 
 These are test targets, not certified minimum specifications.
+
+
+## V0.2 — Core fun systems
+
+### Weather Conduit and combos
+The center of each mission contains a Weather Conduit. Players stand within 3.0 meters and activate different weather tools within a 9-second shared team window.
+
+| Combo | Storm change | Anchor bonus |
+|---|---:|---|
+| Wind + Rain | -10 | Rain anchor +24 |
+| Rain + Lightning | -10 | Lightning anchor +24 |
+| Wind + Lightning | -8 | Wind anchor +24 |
+| Wind + Rain + Lightning | -22 | All inactive anchors +18 |
+
+Repeated tools do not complete a combo. A combo chain expires after 9 seconds without a new tool. The host calculates rewards and replicates the result.
+
+### Dynamic weather events
+The first event starts after approximately 28 seconds. Later events are separated by a random 38–52 second interval.
+- Wind Gust: periodically pushes loose crates and players near the Weather Conduit.
+- Rain Surge: reduces storm pressure for 18 seconds.
+- Lightning Surge: increases storm pressure for 14 seconds.
+
+The current event and remaining time are replicated to LAN clients.
+
+### Crew rescue
+A player who falls below the island is returned to their crew spawn point. Each rescue adds 6 storm pressure. Rescue count is recorded in the mission report. The host performs fall detection and authorizes the position correction.
+
+### Design guardrails
+- Combos are a skill reward, not a replacement for using the matching tool at each anchor.
+- Event modifiers are time-limited and visible in the HUD.
+- The rescue penalty makes risky movement consequential without removing a player from the round.
+- All combo IDs and event IDs are allowlisted in GameRules.
