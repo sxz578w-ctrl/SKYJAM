@@ -407,7 +407,7 @@ func set_language(value: bool) -> void:
 	_is_english = value
 	_refresh_language()
 
-func set_theme(value: bool) -> void:
+func set_menu_theme(value: bool) -> void:
 	_light_theme = value
 	_refresh_theme()
 
