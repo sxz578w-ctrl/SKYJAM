@@ -12,6 +12,8 @@ var _is_english: bool = false
 var _light_theme: bool = false
 var _loading_elapsed: float = 0.0
 var _loading_complete: bool = false
+var _hold_loading: bool = false
+var _loading_override: String = ""
 var _background_shade: ColorRect
 
 var _loading_root: Control
@@ -55,16 +57,37 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_loading_bar):
 		_loading_bar.value = clampf(_loading_elapsed / 1.85 * 100.0, 0.0, 100.0)
 	if is_instance_valid(_loading_status):
-		if _loading_elapsed < 0.52:
+		if not _loading_override.is_empty():
+			_loading_status.text = _loading_override
+		elif _loading_elapsed < 0.52:
 			_loading_status.text = "تهيئة عالم الجزر العائمة" if not _is_english else "Preparing floating islands"
 		elif _loading_elapsed < 1.12:
 			_loading_status.text = "تجهيز طاقم الطقس" if not _is_english else "Preparing the weather crew"
 		else:
 			_loading_status.text = "ضبط أجهزة الطقس" if not _is_english else "Calibrating weather anchors"
-	if _loading_elapsed >= 1.85:
+	if _loading_elapsed >= 1.85 and not _hold_loading:
 		_loading_complete = true
 		_loading_root.visible = false
 		_main_root.visible = true
+
+func show_loading_screen(status_text: String = "") -> void:
+	_loading_complete = false
+	_hold_loading = true
+	_loading_elapsed = 0.0
+	_loading_override = status_text
+	_loading_bar.value = 5.0
+	_loading_root.visible = true
+	_main_root.visible = false
+
+func finish_loading_screen() -> void:
+	_loading_bar.value = 100.0
+	_loading_override = "اكتمل التحميل، أهلاً بك!" if not _is_english else "Ready! Welcome aboard."
+	_loading_status.text = _loading_override
+	_hold_loading = false
+	_loading_complete = true
+	_loading_root.visible = false
+	_main_root.visible = true
+	_loading_override = ""
 
 func _build_main_menu() -> void:
 	_main_root = Control.new()
