@@ -57,11 +57,12 @@ The workflow exports a Windows preview artifact. Windows is the current commerci
 - Keep this test on a trusted local network. ENet QA is not the public Steam multiplayer transport.
 
 ## Project documents
-- docs/PRODUCT_ARCHITECTURE.md — vision, UX, architecture, data model, and V0.2 design systems.
-- docs/SECURITY_AND_QA.md — security boundaries and release gates.
-- docs/DEVELOPMENT_ROADMAP.md — production phases.
-- docs/ART_DIRECTION.md — visual identity, title menu, and loading.
-- GDD and TDD remain the design baseline.
+- [GDD V1.1 — Production Expansion](docs/GDD_V1.1_Production_Expansion.md): Living Sky Islands, crew roles, airship progression, world events, social systems, and design acceptance gates.
+- [TDD V1.1 — Engineering Implementation](docs/TDD_V1.1_Engineering_Implementation.md): modular architecture, island seeds, physics, host-authoritative networking, save model, security, testing, and implementation gates.
+- [Product Architecture](docs/PRODUCT_ARCHITECTURE.md)
+- [Security & QA](docs/SECURITY_AND_QA.md)
+- [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md)
+- [Art Direction](docs/ART_DIRECTION.md)
 
 ## Release blockers
 This is still an early playable prototype, not a production release. Steamworks integration, complete content/animation/audio, full progression/economy, multiplayer authority and network soak tests, performance certification, localization/accessibility review, and final store readiness remain open.
