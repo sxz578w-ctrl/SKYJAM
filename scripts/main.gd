@@ -1010,13 +1010,22 @@ func _server_try_extraction(peer_id: int) -> void:
 func _publish_game_state() -> void:
 	_update_anchor_visuals()
 	if NetworkService.network_enabled and multiplayer.is_server():
-		rpc("client_receive_game_state", _storm_pressure, _anchor_progress, _anchor_active, _mission_elapsed)
+		rpc("client_receive_game_state", _storm_pressure, _anchor_progress, _anchor_active, _mission_elapsed, _weather_event_type, _weather_event_time_left, _next_weather_event_in, _combo_sequence, _rescue_count, _combo_total)
 	_update_hud()
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func client_receive_game_state(pressure: float, progress_values: Array, active_values: Array, elapsed: float) -> void:
+func client_receive_game_state(pressure: float, progress_values: Array, active_values: Array, elapsed: float, event_type: String, event_time_left: float, next_event_in: float, combo_values: Array, rescue_total: int, combo_total: int) -> void:
 	_storm_pressure = GameRules.normalize_storm(pressure)
 	_mission_elapsed = maxf(elapsed, 0.0)
+	_weather_event_type = event_type
+	_weather_event_time_left = maxf(event_time_left, 0.0)
+	_next_weather_event_in = maxf(next_event_in, 0.0)
+	_rescue_count = rescue_total
+	_combo_total = combo_total
+	_combo_sequence.clear()
+	for value in combo_values:
+		if value is String and ["wind", "rain", "lightning"].has(value) and _combo_sequence.size() < 2:
+			_combo_sequence.append(value)
 	for index in range(mini(_anchor_progress.size(), progress_values.size())):
 		_anchor_progress[index] = float(progress_values[index])
 		_anchor_active[index] = bool(active_values[index])
@@ -1076,8 +1085,8 @@ func _report_text(success: bool, elapsed: float, final_storm: float, tool_uses: 
 	var subtitle_en: String = "The island is stable. The crew returned safely." if success else "Storm pressure reached its limit before extraction."
 	var time_text: String = _format_time(elapsed)
 	if _is_english:
-		return "%s\n%s\n\nTime: %s\nStorm pressure: %d%%\nTool uses: %d\nWrong tools: %d\n\nWins: %d / Runs: %d" % [title_en, subtitle_en, time_text, int(final_storm), tool_uses, wrong_uses, _profile_wins, _profile_runs]
-	return "%s\n%s\n\nالوقت: %s\nضغط العاصفة: %d%%\nاستخدام الأدوات: %d\nالأدوات الخاطئة: %d\n\nالانتصارات: %d / الجولات: %d" % [title, subtitle, time_text, int(final_storm), tool_uses, wrong_uses, _profile_wins, _profile_runs]
+		return "%s\n%s\n\nTime: %s\nStorm pressure: %d%%\nTool uses: %d\nWrong tools: %d\nWeather combos: %d\nCrew rescues: %d\n\nWins: %d / Runs: %d" % [title_en, subtitle_en, time_text, int(final_storm), tool_uses, wrong_uses, _combo_total, _rescue_count, _profile_wins, _profile_runs]
+	return "%s\n%s\n\nالوقت: %s\nضغط العاصفة: %d%%\nاستخدام الأدوات: %d\nالأدوات الخاطئة: %d\nتركيبات الطقس: %d\nعمليات إنقاذ الطاقم: %d\n\nالانتصارات: %d / الجولات: %d" % [title, subtitle, time_text, int(final_storm), tool_uses, wrong_uses, _combo_total, _rescue_count, _profile_wins, _profile_runs]
 
 func _reset_mission() -> void:
 	_game_started = true
@@ -1087,6 +1096,15 @@ func _reset_mission() -> void:
 	_storm_pressure = 8.0
 	_tool_uses = 0
 	_wrong_tool_uses = 0
+	_combo_sequence.clear()
+	_combo_last_action_msec = 0
+	_combo_total = 0
+	_rescue_count = 0
+	_weather_event_type = ""
+	_weather_event_time_left = 0.0
+	_next_weather_event_in = 28.0
+	_weather_event_pulse_timer = 0.0
+	_rescue_check_timer = 0.0
 	_last_tool_use.clear()
 	for index in range(_anchor_progress.size()):
 		_anchor_progress[index] = 0.0
