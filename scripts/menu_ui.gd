@@ -184,24 +184,29 @@ func _build_resource_bar() -> void:
 	_gold_label = _label("🪙  0", 17, Color(1.0, 0.84, 0.38))
 	row.add_child(_gold_label)
 	var gold_plus := _small_button("+")
+	gold_plus.custom_minimum_size = Vector2(42, 38)
 	gold_plus.pressed.connect(func(): _open_modal("store"))
 	row.add_child(gold_plus)
 
 	_gem_label = _label("💎  0", 17, Color(0.72, 0.80, 1.0))
 	row.add_child(_gem_label)
 	var gem_plus := _small_button("+")
+	gem_plus.custom_minimum_size = Vector2(42, 38)
 	gem_plus.pressed.connect(func(): _open_modal("store"))
 	row.add_child(gem_plus)
 
 	var gifts := _small_button("🎁")
+	gifts.custom_minimum_size = Vector2(42, 38)
 	gifts.pressed.connect(func(): _open_modal("gifts"))
 	row.add_child(gifts)
 
 	var calendar := _small_button("▦")
+	calendar.custom_minimum_size = Vector2(42, 38)
 	calendar.pressed.connect(func(): _open_modal("tasks"))
 	row.add_child(calendar)
 
 	var inbox := _small_button("✉")
+	inbox.custom_minimum_size = Vector2(42, 38)
 	inbox.pressed.connect(func(): _open_modal("inbox"))
 	row.add_child(inbox)
 
