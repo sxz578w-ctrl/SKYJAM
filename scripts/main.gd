@@ -52,6 +52,7 @@ var _use_button: Button
 var _pause_button: Button
 var _language_button: Button
 var _theme_button: Button
+var _network_button: Button
 var _network_panel: PanelContainer
 var _network_status_label: Label
 var _ip_input: LineEdit
@@ -101,7 +102,8 @@ func _add_key_action(action_name: String, key: Key) -> void:
 		InputMap.add_action(action_name)
 	var event := InputEventKey.new()
 	event.physical_keycode = key
-	InputMap.action_add_event(action_name, event)
+	if not InputMap.action_has_event(action_name, event):
+		InputMap.action_add_event(action_name, event)
 
 func _build_environment() -> void:
 	var world_environment := WorldEnvironment.new()
@@ -730,6 +732,10 @@ func _build_interface() -> void:
 	_theme_button.pressed.connect(_toggle_theme)
 	header.add_child(_theme_button)
 
+	_network_button = _make_button("LAN", Vector2(62, 48))
+	_network_button.pressed.connect(_toggle_network_panel)
+	header.add_child(_network_button)
+
 	_pause_button = _make_button("إيقاف", Vector2(94, 48))
 	_pause_button.pressed.connect(_toggle_pause)
 	header.add_child(_pause_button)
@@ -743,7 +749,7 @@ func _build_interface() -> void:
 	joystick_script_instance.offset_right = 186.0
 	joystick_script_instance.offset_bottom = -22.0
 	_ui_root.add_child(joystick_script_instance)
-	joystick_script_instance.vector_changed.connect(_on_joystick_changed)
+	joystick_script_instance.connect("vector_changed", Callable(self, "_on_joystick_changed"))
 	_joystick = joystick_script_instance
 	_joystick.visible = OS.has_feature("android")
 
@@ -937,6 +943,27 @@ func _on_use_pressed() -> void:
 	else:
 		request_tool_use(_selected_tool)
 
+func _toggle_network_panel() -> void:
+	_network_panel.visible = not _network_panel.visible
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	match event.keycode:
+		KEY_1:
+			_select_tool("wind")
+		KEY_2:
+			_select_tool("rain")
+		KEY_3:
+			_select_tool("lightning")
+		KEY_E:
+			_on_use_pressed()
+		KEY_ESCAPE:
+			if _network_panel != null and _network_panel.visible:
+				_network_panel.visible = false
+			else:
+				_toggle_pause()
+
 func _toggle_pause() -> void:
 	if _mission_finished:
 		return
@@ -1009,7 +1036,7 @@ func _tool_display_name(tool: String) -> String:
 
 func _format_time(seconds: float) -> String:
 	var total_seconds: int = int(seconds)
-	return "%02d:%02d" % [total_seconds / 60, total_seconds % 60]
+	return "%02d:%02d" % [int(total_seconds / 60), total_seconds % 60]
 
 func _show_toast(arabic_text: String) -> void:
 	if _toast_label == null:
@@ -1056,6 +1083,9 @@ func _join_lan_game() -> void:
 func _request_restart() -> void:
 	if NetworkService.network_enabled and not multiplayer.is_server():
 		rpc_id(1, "_server_request_restart")
+	elif NetworkService.network_enabled and multiplayer.is_server():
+		_reset_mission()
+		rpc("client_restart_mission")
 	else:
 		_reset_mission()
 
