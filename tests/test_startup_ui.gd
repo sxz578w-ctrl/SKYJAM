@@ -17,8 +17,13 @@ func _run_startup_test() -> void:
 	var main_menu: Control = menu.find_child("MainMenu", true, false) as Control
 	assert(main_menu != null and main_menu.visible, "Main menu screen must be shown after loading.")
 
-	var camera: Camera3D = game.get_viewport().get_camera_3d()
-	assert(camera != null, "A current 3D camera must be active.")
+	assert(not bool(game.get("_world_initialized")), "The 3D world must stay unloaded until the player starts a mission.")
+	var camera_before_start: Camera3D = game.get_viewport().get_camera_3d()
+	assert(camera_before_start == null, "The startup menu must not wait for a 3D camera.")
+	game.call("_ensure_world_initialized")
+	assert(bool(game.get("_world_initialized")), "The 3D world must initialize when requested.")
+	var camera_after_start: Camera3D = game.get_viewport().get_camera_3d()
+	assert(camera_after_start != null, "The gameplay camera must be active after world initialization.")
 
 	var app_icon: Texture2D = load("res://assets/skyjam_icon.svg") as Texture2D
 	assert(app_icon != null, "Custom application icon must load.")
