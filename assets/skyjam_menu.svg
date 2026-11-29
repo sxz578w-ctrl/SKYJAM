@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#14559a"/><stop offset=".42" stop-color="#55b9e4"/><stop offset="1" stop-color="#e0f5f8"/></linearGradient>
+ <linearGradient id="haze" x2="0" y2="1"><stop stop-color="#e4f9ff" stop-opacity="0"/><stop offset="1" stop-color="#f5fcff" stop-opacity=".8"/></linearGradient>
+ <linearGradient id="grass" x2="0" y2="1"><stop stop-color="#8ccf72"/><stop offset="1" stop-color="#3b8658"/></linearGradient>
+ <linearGradient id="rock" x2="0" y2="1"><stop stop-color="#8a9bae"/><stop offset=".45" stop-color="#465b78"/><stop offset="1" stop-color="#253753"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff1a2"/><stop offset=".5" stop-color="#eab94e"/><stop offset="1" stop-color="#9f6328"/></linearGradient>
+ <linearGradient id="airship" x2="0" y2="1"><stop stop-color="#e8c68c"/><stop offset=".5" stop-color="#9a633a"/><stop offset="1" stop-color="#4e3d42"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#fff9d7"/><stop offset=".38" stop-color="#ffe7a3" stop-opacity=".7"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></radialGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="16"/></filter>
+ <filter id="shadow"><feGaussianBlur stdDeviation="10"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<circle cx="1190" cy="190" r="250" fill="url(#sun)"/>
+<circle cx="1190" cy="190" r="82" fill="#fff2bd" opacity=".86"/>
+<g fill="#fff" opacity=".78">
+ <path d="M-60 370 Q10 285 100 344 Q135 246 260 282 Q320 196 414 264 Q494 231 558 313 Q625 314 667 395 Q565 440 445 414 Q345 461 210 416 Q64 451 -60 410Z"/>
+ <path d="M810 370 Q861 294 947 328 Q1008 234 1120 280 Q1193 204 1280 270 Q1393 226 1460 315 Q1557 302 1640 394 L1640 488 Q1514 463 1409 486 Q1279 455 1160 481 Q1037 449 930 478 Q841 450 810 420Z"/>
+ <path d="M-90 650 Q-5 570 84 623 Q148 552 230 604 Q301 540 398 620 Q501 589 550 668 Q435 705 331 686 Q206 739 80 692 Q-4 724 -90 690Z"/>
+ <path d="M1100 665 Q1172 566 1277 619 Q1350 541 1458 613 Q1540 570 1640 656 L1640 748 Q1500 724 1400 755 Q1278 725 1178 751 Q1093 725 1100 665Z"/>
+</g>
+<g opacity=".72">
+ <g transform="translate(110 190)"><path d="M0 120 Q80 30 175 105 L210 190 Q110 232 20 185Z" fill="#4d8eaa"/><path d="M-5 117 Q85 45 180 105 L210 135 Q95 180 -5 140Z" fill="url(#grass)"/><path d="M70 94 L92 35 L112 94 L132 50 L154 104Z" fill="#b2d9d8"/></g>
+ <g transform="translate(1290 105) scale(1.05)"><path d="M0 120 Q80 30 175 105 L210 190 Q110 232 20 185Z" fill="#536f91"/><path d="M-5 117 Q85 45 180 105 L210 135 Q95 180 -5 140Z" fill="url(#grass)"/><path d="M65 96 L91 36 L116 96 L141 58 L157 103Z" fill="#b2d9d8"/></g>
+ <g transform="translate(680 60) scale(.62)"><path d="M0 120 Q80 30 175 105 L210 190 Q110 232 20 185Z" fill="#536f91"/><path d="M-5 117 Q85 45 180 105 L210 135 Q95 180 -5 140Z" fill="url(#grass)"/></g>
+</g>
+<!-- distant central sky citadel -->
+<g transform="translate(830 52)">
+ <ellipse cx="100" cy="278" rx="210" ry="28" fill="#244d76" opacity=".28" filter="url(#shadow)"/>
+ <path d="M-60 230 L18 170 L56 120 L92 169 L130 95 L170 164 L220 203 L253 260 L205 293 L-25 289Z" fill="url(#rock)"/>
+ <path d="M-60 230 Q40 178 115 214 Q180 181 253 260 L225 280 L-35 275Z" fill="url(#grass)"/>
+ <path d="M38 192 L56 70 L82 192Z" fill="#adbbc8"/><path d="M70 180 L98 27 L120 180Z" fill="#d0d8dc"/><path d="M105 193 L142 88 L165 194Z" fill="#9cadbb"/>
+ <path d="M70 152 L99 27 L120 151Z" fill="#e9d8a4"/>
+ <rect x="48" y="175" width="28" height="82" rx="4" fill="#6c5261"/><rect x="99" y="146" width="42" height="112" rx="4" fill="#715467"/><rect x="163" y="185" width="26" height="72" rx="4" fill="#5f4b63"/>
+ <g fill="#ffe0a1"><rect x="58" y="200" width="7" height="20"/><rect x="113" y="170" width="9" height="28"/><rect x="176" y="207" width="7" height="18"/></g>
+ <path d="M120 20 L128 -7 L136 20Z" fill="#f6d36b"/><path d="M128 -7 L128 -37" stroke="#e1c36e" stroke-width="4"/>
+</g>
+<!-- glowing sky stream -->
+<path d="M930 122 Q760 218 884 330 Q960 420 1050 465" stroke="#65dafa" stroke-width="24" opacity=".42" fill="none" filter="url(#glow)"/>
+<path d="M930 122 Q760 218 884 330 Q960 420 1050 465" stroke="#abf2ff" stroke-width="4" opacity=".76" fill="none"/>
+<!-- airship -->
+<g transform="translate(105 300) rotate(-8)">
+ <ellipse cx="265" cy="170" rx="250" ry="36" fill="#17395c" opacity=".35" filter="url(#shadow)"/>
+ <path d="M50 58 Q125 -35 318 0 Q445 20 502 102 Q444 197 290 218 Q123 220 50 140 Q20 100 50 58Z" fill="url(#airship)" stroke="#f1cc86" stroke-width="7"/>
+ <path d="M60 88 Q140 8 316 30 Q431 46 474 105 Q375 149 274 158 Q140 157 60 125Z" fill="#e5bd82"/>
+ <path d="M85 96 Q157 44 285 48 Q385 52 450 104" stroke="#875638" stroke-width="7" fill="none"/>
+ <g stroke="#6e4937" stroke-width="6" opacity=".85"><path d="M145 30 L165 165"/><path d="M225 16 L234 176"/><path d="M310 24 L300 175"/><path d="M390 45 L365 154"/></g>
+ <path d="M152 165 L178 260 L345 249 L371 160Z" fill="#684638" stroke="#e7bd80" stroke-width="6"/>
+ <rect x="190" y="195" width="128" height="44" rx="8" fill="#392e3d" stroke="#f1cb81" stroke-width="5"/>
+ <g fill="#ffdf90"><rect x="205" y="204" width="15" height="22"/><rect x="245" y="204" width="15" height="22"/><rect x="285" y="204" width="15" height="22"/></g>
+ <path d="M500 100 L585 115 L504 140Z" fill="#9f6a43" stroke="#f1cb81" stroke-width="5"/>
+ <path d="M26 103 L-30 75 L-8 130Z" fill="#9f6a43" stroke="#f1cb81" stroke-width="4"/>
+ <path d="M580 115 Q620 88 632 115 Q620 140 580 115Z" fill="#e4c47e"/>
+ <g fill="none" stroke="#f3d28a" stroke-width="4"><path d="M222 15 L212 -23 L258 -14 L262 18"/><path d="M291 20 L308 -24 L351 -2 L340 27"/></g>
+</g>
+<!-- foreground island -->
+<g transform="translate(0 600)">
+ <path d="M-40 90 Q170 -40 350 48 Q520 -46 720 40 Q880 -45 1070 75 Q1280 -10 1660 65 L1660 410 L-40 410Z" fill="url(#rock)"/>
+ <path d="M-40 65 Q170 -60 350 20 Q520 -70 720 15 Q880 -75 1070 50 Q1280 -30 1660 40 L1660 115 Q1320 82 1090 125 Q820 76 690 116 Q425 83 300 136 Q98 103 -40 147Z" fill="url(#grass)"/>
+ <g fill="#a1d27d" opacity=".88">
+ <path d="M80 58 Q125 -8 176 52 Q218 -28 264 39 Q208 86 80 58Z"/>
+ <path d="M620 42 Q677 -18 728 40 Q784 -22 830 49 Q752 91 620 42Z"/>
+ <path d="M1195 67 Q1250 -4 1307 57 Q1365 7 1417 65 Q1315 112 1195 67Z"/>
+ </g>
+ <g stroke="#315f50" stroke-width="9" opacity=".8"><path d="M260 130 L295 190"/><path d="M760 115 L733 188"/><path d="M1350 125 L1380 195"/></g>
+ <!-- meadow trees -->
+ <g><path d="M272 91 L272 5" stroke="#74513d" stroke-width="20"/><circle cx="270" cy="-7" r="48" fill="#2c815c"/><circle cx="235" cy="8" r="30" fill="#399565"/><circle cx="304" cy="8" r="30" fill="#55ad70"/></g>
+ <g><path d="M1290 90 L1290 3" stroke="#74513d" stroke-width="20"/><circle cx="1290" cy="-10" r="50" fill="#2b805b"/><circle cx="1254" cy="6" r="31" fill="#409864"/><circle cx="1323" cy="8" r="31" fill="#5bb477"/></g>
+</g>
+<!-- heroes silhouette -->
+<g transform="translate(760 720)">
+ <g transform="translate(-130 0)"><circle cx="0" cy="-92" r="23" fill="#d2a078"/><path d="M-23 -115 Q0 -145 26 -111 L24 -90 L-26 -90Z" fill="#39566d"/><path d="M-35 -67 L30 -67 L42 32 L-47 32Z" fill="#b24a43"/><path d="M-27 29 L-8 29 L-18 100 L-40 100Z" fill="#3d4d67"/><path d="M8 29 L27 29 L42 99 L19 99Z" fill="#3d4d67"/></g>
+ <g transform="translate(-35 -8)"><circle cx="0" cy="-91" r="22" fill="#e1b28a"/><path d="M-24 -107 Q0 -144 28 -108 L31 -93 L-22 -87Z" fill="#27294f"/><path d="M-38 -66 L30 -66 L48 35 L-45 35Z" fill="#6551a7"/><path d="M-23 32 L-4 32 L-18 100 L-41 100Z" fill="#394e68"/><path d="M8 32 L29 32 L42 99 L17 99Z" fill="#394e68"/></g>
+ <g transform="translate(62 0)"><circle cx="0" cy="-92" r="23" fill="#e3c0a1"/><path d="M-25 -105 Q0 -133 28 -105 L22 -83 L-23 -86Z" fill="#d8d2b9"/><path d="M-35 -68 L32 -68 L43 33 L-43 33Z" fill="#4c8b88"/><path d="M-23 30 L-5 30 L-15 99 L-39 99Z" fill="#41516b"/><path d="M10 30 L28 30 L41 99 L18 99Z" fill="#41516b"/></g>
+ <g transform="translate(151 2)"><circle cx="0" cy="-93" r="23" fill="#c18b65"/><path d="M-28 -112 Q0 -139 27 -108 L36 -88 L-26 -86Z" fill="#377d59"/><path d="M-36 -67 L33 -67 L43 34 L-44 34Z" fill="#d9a13e"/><path d="M-22 31 L-4 31 L-17 101 L-39 101Z" fill="#45546d"/><path d="M10 31 L29 31 L43 100 L18 100Z" fill="#45546d"/></g>
+</g>
+<!-- floating compass motes -->
+<g fill="#fff4b4" opacity=".9"><circle cx="680" cy="210" r="4"/><circle cx="725" cy="245" r="3"/><circle cx="1460" cy="360" r="4"/><circle cx="500" cy="390" r="3"/><circle cx="1110" cy="515" r="5"/></g>
+<rect width="1600" height="900" fill="url(#haze)" opacity=".22"/>
+<rect width="1600" height="900" fill="#071b34" opacity=".13"/>
+</svg>
