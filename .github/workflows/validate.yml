@@ -1,0 +1,49 @@
+name: SKYJAM CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-export:
+    name: Validate project and export Windows build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.7.2 Stable and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: true
+
+      - name: Print engine version
+        run: godot --version
+
+      - name: Import project and parse scripts
+        run: godot --headless --editor --path . --quit
+
+      - name: Run gameplay rules tests
+        run: godot --headless --path . --script res://tests/test_rules.gd
+
+      - name: Export Windows Desktop build
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-release "Windows Desktop" build/SKYJAM.exe
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: SKYJAM-Windows-Preview
+          path: build/SKYJAM.exe
+          if-no-files-found: error
+          retention-days: 14
