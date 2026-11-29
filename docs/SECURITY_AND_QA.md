@@ -61,3 +61,14 @@ The build is not a production release until all are completed:
 - No open critical or high-severity defects.
 - Controls, UI, sound, accessibility, and localization are reviewed.
 - Game title, trademarks, third-party licenses, store assets, privacy statements, and rating requirements are checked.
+
+
+## V0.2 multiplayer validation additions
+- Weather combo requests still enter through the existing tool request path and are processed by the host.
+- The host validates each tool against the allowlist, per-peer cooldown, and player presence before accepting a combo step.
+- Combo sequences accept only distinct tools from wind, rain, and lightning and expire after the configured 9-second window.
+- Combo storm changes and anchor bonuses are computed by GameRules on the host, then replicated as mission state.
+- Dynamic event selection and timers are host-owned; clients receive event type and remaining time as display state.
+- Gust impulses are applied only to the locally owned player on each peer.
+- Fall detection is host-owned. A rescue RPC supplies the accepted spawn position and storm penalty.
+- LAN ENet is still closed-test transport only. The new systems have not yet been certified for public internet sessions or Steam Networking.
