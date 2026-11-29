@@ -5,6 +5,7 @@ const MAX_STORM_PRESSURE: float = 100.0
 const MAX_PLAYERS: int = 4
 const ANCHOR_COUNT: int = 3
 const PLAYER_WORLD_LIMIT: float = 13.5
+const WEATHER_TOOLS: Array[String] = ["wind", "rain", "lightning"]
 
 static func advance_progress(current: float, amount: float) -> float:
 	return clampf(current + maxf(amount, 0.0), 0.0, 100.0)
@@ -37,3 +38,69 @@ static func count_active(values: Array[bool]) -> int:
 		if value:
 			total += 1
 	return total
+
+static func resolve_weather_combo(used_tools: Array[String]) -> String:
+	if used_tools.size() < 2 or used_tools.size() > 3:
+		return ""
+	var unique_tools: Array[String] = []
+	for tool in used_tools:
+		if not WEATHER_TOOLS.has(tool) or unique_tools.has(tool):
+			return ""
+		unique_tools.append(tool)
+	unique_tools.sort()
+	if unique_tools.size() == 3:
+		return "storm_triad"
+	var pair_key: String = "%s_%s" % [unique_tools[0], unique_tools[1]]
+	match pair_key:
+		"rain_wind":
+			return "wind_rain"
+		"lightning_rain":
+			return "rain_lightning"
+		"lightning_wind":
+			return "wind_lightning"
+	return ""
+
+static func combo_storm_change(combo_id: String) -> float:
+	match combo_id:
+		"wind_rain":
+			return -10.0
+		"rain_lightning":
+			return -10.0
+		"wind_lightning":
+			return -8.0
+		"storm_triad":
+			return -22.0
+	return 0.0
+
+static func combo_anchor_bonus(combo_id: String, anchor_index: int) -> float:
+	if anchor_index < 0 or anchor_index >= ANCHOR_COUNT:
+		return 0.0
+	match combo_id:
+		"wind_rain":
+			return 24.0 if anchor_index == 1 else 0.0
+		"rain_lightning":
+			return 24.0 if anchor_index == 2 else 0.0
+		"wind_lightning":
+			return 24.0 if anchor_index == 0 else 0.0
+		"storm_triad":
+			return 18.0
+	return 0.0
+
+static func event_storm_rate(base_rate: float, event_type: String) -> float:
+	match event_type:
+		"rain_surge":
+			return -0.22
+		"lightning_surge":
+			return base_rate + 0.52
+		_:
+			return base_rate
+
+static func event_duration(event_type: String) -> float:
+	match event_type:
+		"wind_gust":
+			return 15.0
+		"rain_surge":
+			return 18.0
+		"lightning_surge":
+			return 14.0
+	return 0.0
