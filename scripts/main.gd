@@ -845,7 +845,7 @@ func _build_menu_and_loading() -> void:
 	_menu_ui.connect("start_requested", Callable(self, "_start_mission"))
 	_menu_ui.connect("multiplayer_requested", Callable(self, "_open_network_from_menu"))
 	_menu_ui.connect("language_changed", Callable(self, "_on_menu_language_changed"))
-	_menu_ui.connect("theme_changed", Callable(self, "_on_menu_theme_changed"))
+	_menu_ui.connect("appearance_changed", Callable(self, "_on_menu_theme_changed"))
 
 func _build_pause_overlay() -> void:
 	_pause_overlay = Control.new()
@@ -1098,7 +1098,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_on_use_pressed()
 		KEY_ESCAPE:
 			if _network_panel != null and _network_panel.visible:
-				_network_panel.visible = false
+				_close_network_panel()
 			else:
 				_toggle_pause()
 
