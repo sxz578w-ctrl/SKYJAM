@@ -39,6 +39,13 @@ var _profile_detail: Label
 var _mission_title: Label
 var _mission_detail: Label
 var _footer_label: Label
+var _gold_label: Label
+var _gem_label: Label
+var _store_button: Button
+var _statistics_button: Button
+var _tasks_button: Button
+var _challenges_button: Button
+var _achievements_button: Button
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -111,6 +118,8 @@ func _build_main_menu() -> void:
 	_main_root.add_child(_background_shade)
 
 	_build_profile_card()
+	_build_resource_bar()
+	_build_side_navigation()
 	_build_mission_card()
 	_build_menu_card()
 	_build_footer()
@@ -158,11 +167,73 @@ func _build_profile_card() -> void:
 	var badge := _label("وضع الاختبار المبكر  •  PC", 12, Color(0.57, 0.86, 0.96))
 	details.add_child(badge)
 
+func _build_resource_bar() -> void:
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.62
+	panel.anchor_top = 0.025
+	panel.anchor_right = 0.975
+	panel.anchor_bottom = 0.125
+	_style_panel(panel, false)
+	_main_root.add_child(panel)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	panel.add_child(row)
+
+	_gold_label = _label("🪙  0", 17, Color(1.0, 0.84, 0.38))
+	row.add_child(_gold_label)
+	var gold_plus := _small_button("+")
+	gold_plus.pressed.connect(func(): _open_modal("store"))
+	row.add_child(gold_plus)
+
+	_gem_label = _label("💎  0", 17, Color(0.72, 0.80, 1.0))
+	row.add_child(_gem_label)
+	var gem_plus := _small_button("+")
+	gem_plus.pressed.connect(func(): _open_modal("store"))
+	row.add_child(gem_plus)
+
+	var gifts := _small_button("🎁")
+	gifts.pressed.connect(func(): _open_modal("gifts"))
+	row.add_child(gifts)
+
+	var calendar := _small_button("▦")
+	calendar.pressed.connect(func(): _open_modal("tasks"))
+	row.add_child(calendar)
+
+	var inbox := _small_button("✉")
+	inbox.pressed.connect(func(): _open_modal("inbox"))
+	row.add_child(inbox)
+
+func _build_side_navigation() -> void:
+	var navigation := VBoxContainer.new()
+	navigation.anchor_left = 0.02
+	navigation.anchor_top = 0.27
+	navigation.anchor_right = 0.145
+	navigation.anchor_bottom = 0.67
+	navigation.add_theme_constant_override("separation", 8)
+	_main_root.add_child(navigation)
+
+	_tasks_button = _menu_button("▣  المهام اليومية", false)
+	_tasks_button.custom_minimum_size = Vector2(142, 56)
+	_tasks_button.pressed.connect(func(): _open_modal("tasks"))
+	navigation.add_child(_tasks_button)
+
+	_challenges_button = _menu_button("🏆  التحديات", false)
+	_challenges_button.custom_minimum_size = Vector2(142, 56)
+	_challenges_button.pressed.connect(func(): _open_modal("challenges"))
+	navigation.add_child(_challenges_button)
+
+	_achievements_button = _menu_button("✦  الإنجازات", false)
+	_achievements_button.custom_minimum_size = Vector2(142, 56)
+	_achievements_button.pressed.connect(func(): _open_modal("achievements"))
+	navigation.add_child(_achievements_button)
+
 func _build_mission_card() -> void:
 	var panel := PanelContainer.new()
-	panel.anchor_left = 0.025
+	panel.anchor_left = 0.17
 	panel.anchor_top = 0.70
-	panel.anchor_right = 0.48
+	panel.anchor_right = 0.49
 	panel.anchor_bottom = 0.94
 	_style_panel(panel, true)
 	_main_root.add_child(panel)
@@ -190,15 +261,15 @@ func _build_mission_card() -> void:
 
 func _build_menu_card() -> void:
 	var panel := PanelContainer.new()
-	panel.anchor_left = 0.645
-	panel.anchor_top = 0.145
-	panel.anchor_right = 0.965
-	panel.anchor_bottom = 0.88
+	panel.anchor_left = 0.625
+	panel.anchor_top = 0.135
+	panel.anchor_right = 0.975
+	panel.anchor_bottom = 0.95
 	_style_panel(panel, true)
 	_main_root.add_child(panel)
 
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 10)
+	content.add_theme_constant_override("separation", 7)
 	panel.add_child(content)
 
 	var brand := HBoxContainer.new()
@@ -248,6 +319,14 @@ func _build_menu_card() -> void:
 	_co_op_button = _menu_button("♟   اللعب الجماعي", false)
 	_co_op_button.pressed.connect(func(): multiplayer_requested.emit())
 	content.add_child(_co_op_button)
+
+	_store_button = _menu_button("▣   المتجر", false)
+	_store_button.pressed.connect(func(): _open_modal("store"))
+	content.add_child(_store_button)
+
+	_statistics_button = _menu_button("▥   الإحصائيات", false)
+	_statistics_button.pressed.connect(func(): _open_modal("statistics"))
+	content.add_child(_statistics_button)
 
 	_settings_button = _menu_button("⚙   الإعدادات", false)
 	_settings_button.pressed.connect(func(): _open_modal("settings"))
@@ -401,16 +480,41 @@ func _build_loading_screen() -> void:
 
 func _open_modal(mode: String) -> void:
 	_modal_root.visible = true
-	if mode == "guide":
-		_modal_title.text = "كيف تلعب؟" if not _is_english else "HOW TO PLAY"
-		_modal_body.text = "1. اختر أداة الطقس المناسبة لكل جهاز.\n2. ثبّت أجهزة الرياح والمطر والبرق.\n3. راقب ضغط العاصفة وتعاون مع الطاقم.\n4. عد إلى منصة السفينة لإتمام المهمة." if not _is_english else "1. Select the matching weather tool for each anchor.\n2. Stabilize Wind, Rain, and Lightning.\n3. Watch the storm meter and help your crew.\n4. Return to the airship pad to extract."
-		_modal_language_button.visible = false
-		_modal_theme_button.visible = false
-	else:
-		_modal_title.text = "الإعدادات" if not _is_english else "SETTINGS"
-		_modal_body.text = "خصّص لغة الواجهة والمظهر. يمكن تغييرهما أثناء اللعب." if not _is_english else "Customize the interface language and appearance. Both can be changed at any time."
-		_modal_language_button.visible = true
-		_modal_theme_button.visible = true
+	_modal_language_button.visible = mode == "settings"
+	_modal_theme_button.visible = mode == "settings"
+
+	match mode:
+		"guide":
+			_modal_title.text = "كيف تلعب؟" if not _is_english else "HOW TO PLAY"
+			_modal_body.text = "1. اختر أداة الطقس المناسبة لكل جهاز.\n2. ثبّت أجهزة الرياح والمطر والبرق.\n3. راقب ضغط العاصفة وتعاون مع الطاقم.\n4. عد إلى منصة السفينة لإتمام المهمة." if not _is_english else "1. Select the matching weather tool for each anchor.\n2. Stabilize Wind, Rain, and Lightning.\n3. Watch the storm meter and help your crew.\n4. Return to the airship pad to extract."
+		"settings":
+			_modal_title.text = "الإعدادات" if not _is_english else "SETTINGS"
+			_modal_body.text = "خصّص لغة الواجهة والمظهر. يمكن تغييرهما أثناء اللعب." if not _is_english else "Customize the interface language and appearance. Both can be changed at any time."
+		"store":
+			_modal_title.text = "المتجر" if not _is_english else "STORE"
+			_modal_body.text = "معاينة المتجر: الأزياء والزينة ستتوفر بعد اكتمال أنظمة التقدم. لا توجد مشتريات أو مدفوعات مفعّلة في نسخة الاختبار." if not _is_english else "Store preview: cosmetics will arrive after progression systems are complete. Purchases and payments are disabled in this test build."
+		"tasks":
+			_modal_title.text = "المهام اليومية" if not _is_english else "DAILY TASKS"
+			_modal_body.text = "مهمتك الأولى: ثبّت أجهزة الرياح والمطر والبرق ثم عد إلى السفينة. ستُفتح المهام المتجددة بعد إنهاء الجولة." if not _is_english else "First task: stabilize the Wind, Rain, and Lightning anchors, then return to the airship. Rotating tasks unlock after your first run."
+		"challenges":
+			_modal_title.text = "التحديات" if not _is_english else "CHALLENGES"
+			_modal_body.text = "تحديات الطاقم قيد الإعداد. ابدأ جولتك الأولى لإتقان الأدوات الثلاث." if not _is_english else "Crew challenges are being prepared. Start your first run to master all three weather tools."
+		"achievements":
+			_modal_title.text = "الإنجازات" if not _is_english else "ACHIEVEMENTS"
+			_modal_body.text = "إنجازك الأول ينتظرك: أعد الاستقرار إلى الجزيرة وأكمل عملية الاستخراج." if not _is_english else "Your first achievement awaits: restore the island's stability and complete extraction."
+		"statistics":
+			_modal_title.text = "الإحصائيات" if not _is_english else "STATISTICS"
+			_modal_body.text = "أكمل جولتك الأولى لتسجيل الانتصارات والوقت وأداء أدوات الطقس." if not _is_english else "Complete your first run to record wins, completion time, and weather-tool performance."
+		"gifts":
+			_modal_title.text = "المكافآت" if not _is_english else "REWARDS"
+			_modal_body.text = "لا توجد مكافآت يومية مفعّلة في نسخة الاختبار المبكر." if not _is_english else "Daily rewards are not active in this early test build."
+		"inbox":
+			_modal_title.text = "الإشعارات" if not _is_english else "INBOX"
+			_modal_body.text = "ستظهر هنا أخبار الطاقم وتحديثات الرحلات." if not _is_english else "Crew news and voyage updates will appear here."
+		_:
+			_modal_title.text = "SKYJAM"
+			_modal_body.text = ""
+
 	_update_modal_buttons()
 
 func _update_modal_buttons() -> void:
@@ -442,6 +546,11 @@ func _refresh_language() -> void:
 	_play_button.text = "▶   START ADVENTURE" if _is_english else "▶   ابدأ المغامرة"
 	_co_op_button.text = "♟   MULTIPLAYER" if _is_english else "♟   اللعب الجماعي"
 	_settings_button.text = "⚙   SETTINGS" if _is_english else "⚙   الإعدادات"
+	_store_button.text = "▣   STORE" if _is_english else "▣   المتجر"
+	_statistics_button.text = "▥   STATISTICS" if _is_english else "▥   الإحصائيات"
+	_tasks_button.text = "▣   DAILY TASKS" if _is_english else "▣   المهام اليومية"
+	_challenges_button.text = "🏆   CHALLENGES" if _is_english else "🏆   التحديات"
+	_achievements_button.text = "✦   ACHIEVEMENTS" if _is_english else "✦   الإنجازات"
 	_guide_button.text = "✦   HOW TO PLAY" if _is_english else "✦   كيف تلعب؟"
 	_exit_button.text = "EXIT" if _is_english else "خروج"
 	_language_button.text = "AR" if _is_english else "EN"
