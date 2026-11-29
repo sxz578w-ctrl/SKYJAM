@@ -1129,7 +1129,7 @@ func _toggle_language() -> void:
 func _toggle_theme() -> void:
 	_light_theme = not _light_theme
 	if is_instance_valid(_menu_ui):
-		_menu_ui.call("set_theme", _light_theme)
+		_menu_ui.call("set_menu_theme", _light_theme)
 	_refresh_interface()
 
 func _refresh_interface() -> void:
