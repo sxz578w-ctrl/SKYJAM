@@ -2,6 +2,7 @@ extends Node3D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const JOYSTICK_SCRIPT: Script = preload("res://scripts/touch_joystick.gd")
+const MENU_UI_SCRIPT: Script = preload("res://scripts/menu_ui.gd")
 const ISLAND_RADIUS: float = 16.0
 const ANCHOR_USE_RANGE: float = 5.2
 const EXIT_RANGE: float = 4.2
@@ -62,6 +63,7 @@ var _ip_input: LineEdit
 var _report_panel: PanelContainer
 var _report_label: Label
 var _mobile_jump_button: Button
+var _menu_ui: Control
 var _gameplay_panel: PanelContainer
 var _main_menu_root: Control
 var _loading_screen: Control
@@ -87,25 +89,6 @@ func _ready() -> void:
 	set_process(true)
 
 func _process(delta: float) -> void:
-	if not _loading_finished:
-		_loading_elapsed += delta
-		if is_instance_valid(_loading_progress):
-			_loading_progress.value = clampf(_loading_elapsed / 1.85 * 100.0, 0.0, 100.0)
-		if is_instance_valid(_loading_status):
-			if _loading_elapsed < 0.55:
-				_loading_status.text = "تهيئة عالم الجزر العائمة" if not _is_english else "Preparing floating islands"
-			elif _loading_elapsed < 1.15:
-				_loading_status.text = "تجهيز طاقم الطقس" if not _is_english else "Preparing the weather crew"
-			else:
-				_loading_status.text = "ضبط أجهزة الطقس" if not _is_english else "Calibrating weather anchors"
-		if _loading_elapsed >= 1.85:
-			_loading_finished = true
-			if is_instance_valid(_loading_screen):
-				_loading_screen.visible = false
-			if is_instance_valid(_main_menu_root):
-				_main_menu_root.visible = true
-		return
-
 	if _game_started and not _mission_finished and not _paused and multiplayer.is_server():
 		_mission_elapsed += delta
 		_storm_pressure = GameRules.normalize_storm(_storm_pressure + STORM_RATE * delta)
@@ -115,7 +98,6 @@ func _process(delta: float) -> void:
 			_publish_game_state()
 		if _storm_pressure >= GameRules.MAX_STORM_PRESSURE:
 			_finish_mission(false)
-
 	if _game_started:
 		_update_hud()
 
@@ -423,6 +405,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 func _on_connected_to_server() -> void:
 	_clear_players()
 	_spawn_player(multiplayer.get_unique_id())
+	_start_mission()
 	_network_status("اتصلت بالمضيف" if not _is_english else "Connected to host")
 	if NetworkService.network_enabled:
 		rpc_id(1, "request_player_snapshot")
@@ -666,6 +649,8 @@ func client_finish_mission(success: bool, elapsed: float, final_storm: float, to
 	_save_profile()
 	_report_label.text = _report_text(success, elapsed, final_storm, tool_uses, wrong_uses)
 	_report_panel.visible = true
+	if is_instance_valid(_pause_overlay):
+		_pause_overlay.visible = false
 	_pause_simulation(true)
 
 func _report_text(success: bool, elapsed: float, final_storm: float, tool_uses: int, wrong_uses: int) -> String:
@@ -679,6 +664,7 @@ func _report_text(success: bool, elapsed: float, final_storm: float, tool_uses: 
 	return "%s\n%s\n\nالوقت: %s\nضغط العاصفة: %d%%\nاستخدام الأدوات: %d\nالأدوات الخاطئة: %d\n\nالانتصارات: %d / الجولات: %d" % [title, subtitle, time_text, int(final_storm), tool_uses, wrong_uses, _profile_wins, _profile_runs]
 
 func _reset_mission() -> void:
+	_game_started = true
 	_mission_finished = false
 	_mission_success = false
 	_mission_elapsed = 0.0
@@ -852,6 +838,107 @@ func _build_interface() -> void:
 	_style_panel(_hud_panel)
 	_refresh_interface()
 
+func _build_menu_and_loading() -> void:
+	_menu_ui = MENU_UI_SCRIPT.new() as Control
+	_menu_ui.name = "SKYJAMMenuUI"
+	_ui_root.add_child(_menu_ui)
+	_menu_ui.connect("start_requested", Callable(self, "_start_mission"))
+	_menu_ui.connect("multiplayer_requested", Callable(self, "_open_network_from_menu"))
+	_menu_ui.connect("language_changed", Callable(self, "_on_menu_language_changed"))
+	_menu_ui.connect("theme_changed", Callable(self, "_on_menu_theme_changed"))
+
+func _build_pause_overlay() -> void:
+	_pause_overlay = Control.new()
+	_pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_pause_overlay.visible = false
+	_ui_root.add_child(_pause_overlay)
+
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.01, 0.025, 0.06, 0.78)
+	_pause_overlay.add_child(shade)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -220.0
+	panel.offset_top = -145.0
+	panel.offset_right = 220.0
+	panel.offset_bottom = 145.0
+	_style_panel(panel)
+	_pause_overlay.add_child(panel)
+
+	var content_box := VBoxContainer.new()
+	content_box.add_theme_constant_override("separation", 14)
+	panel.add_child(content_box)
+
+	var title := Label.new()
+	title.text = "توقف مؤقت" 
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.42))
+	content_box.add_child(title)
+
+	var resume_button := _make_button("متابعة المغامرة", Vector2(260, 54))
+	resume_button.pressed.connect(_toggle_pause)
+	content_box.add_child(resume_button)
+
+	var menu_button := _make_button("العودة إلى القائمة الرئيسية", Vector2(260, 54))
+	menu_button.pressed.connect(_return_to_main_menu)
+	content_box.add_child(menu_button)
+
+func _start_mission() -> void:
+	_game_started = true
+	_paused = false
+	_mission_finished = false
+	if is_instance_valid(_menu_ui):
+		_menu_ui.visible = false
+	if is_instance_valid(_network_panel):
+		_network_panel.visible = false
+	if is_instance_valid(_report_panel):
+		_report_panel.visible = false
+	if is_instance_valid(_pause_overlay):
+		_pause_overlay.visible = false
+	_hud_panel.visible = true
+	_gameplay_panel.visible = true
+	_toast_label.visible = true
+	_joystick.visible = OS.has_feature("android")
+	for player_value in _players.values():
+		if is_instance_valid(player_value):
+			player_value.set_physics_process(true)
+	_pause_simulation(false)
+	_update_hud()
+
+func _open_network_from_menu() -> void:
+	if is_instance_valid(_menu_ui):
+		_menu_ui.visible = false
+	_network_panel.visible = true
+
+func _close_network_panel() -> void:
+	_network_panel.visible = false
+	if not _game_started and is_instance_valid(_menu_ui):
+		_menu_ui.visible = true
+
+func _on_menu_language_changed(value: bool) -> void:
+	_is_english = value
+	_refresh_interface()
+
+func _on_menu_theme_changed(value: bool) -> void:
+	_light_theme = value
+	_refresh_interface()
+
+func _return_to_main_menu() -> void:
+	_game_started = false
+	_paused = true
+	_pause_simulation(true)
+	if is_instance_valid(_pause_overlay):
+		_pause_overlay.visible = false
+	_hud_panel.visible = false
+	_gameplay_panel.visible = false
+	_joystick.visible = false
+	_toast_label.visible = false
+	if is_instance_valid(_menu_ui):
+		_menu_ui.visible = true
+
 func _build_network_panel() -> void:
 	_network_panel = PanelContainer.new()
 	_network_panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -895,7 +982,7 @@ func _build_network_panel() -> void:
 	row.add_child(join_button)
 
 	var close_button := _make_button("إغلاق", Vector2(120, 52))
-	close_button.pressed.connect(func(): _network_panel.visible = false)
+	close_button.pressed.connect(_close_network_panel)
 	content.add_child(close_button)
 
 func _build_report_panel() -> void:
@@ -992,7 +1079,10 @@ func _on_use_pressed() -> void:
 		request_tool_use(_selected_tool)
 
 func _toggle_network_panel() -> void:
-	_network_panel.visible = not _network_panel.visible
+	if not _game_started:
+		_open_network_from_menu()
+	else:
+		_network_panel.visible = not _network_panel.visible
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
@@ -1013,10 +1103,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				_toggle_pause()
 
 func _toggle_pause() -> void:
-	if _mission_finished:
+	if _mission_finished or not _game_started:
 		return
 	_paused = not _paused
 	_pause_simulation(_paused)
+	if is_instance_valid(_pause_overlay):
+		_pause_overlay.visible = _paused
 	_update_hud()
 
 func _pause_simulation(value: bool) -> void:
@@ -1030,10 +1122,14 @@ func _pause_simulation(value: bool) -> void:
 
 func _toggle_language() -> void:
 	_is_english = not _is_english
+	if is_instance_valid(_menu_ui):
+		_menu_ui.call("set_language", _is_english)
 	_refresh_interface()
 
 func _toggle_theme() -> void:
 	_light_theme = not _light_theme
+	if is_instance_valid(_menu_ui):
+		_menu_ui.call("set_theme", _light_theme)
 	_refresh_interface()
 
 func _refresh_interface() -> void:
@@ -1117,6 +1213,7 @@ func _host_lan_game() -> void:
 	if result == OK:
 		_clear_players()
 		_spawn_player(1)
+		_start_mission()
 		_network_status("أنت المضيف. شارك عنوان IP المحلي مع أصدقائك." if not _is_english else "Hosting. Share your local IP with friends.")
 	else:
 		_network_status("تعذر إنشاء الغرفة: %d" % result)
