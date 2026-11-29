@@ -18,6 +18,8 @@ var _network_tick: float = 0.0
 
 func _ready() -> void:
 	set_multiplayer_authority(int(name.get_slice("_", 1)), true)
+	var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
+	camera.current = is_multiplayer_authority()
 
 func set_mobile_move(value: Vector2) -> void:
 	_mobile_move = value.limit_length(1.0)
