@@ -97,7 +97,7 @@ func _configure_input() -> void:
 	_add_key_action("tool_rain", KEY_2)
 	_add_key_action("tool_lightning", KEY_3)
 
-func _add_key_action(action_name: String, key: Key) -> void:
+func _add_key_action(action_name: String, key: int) -> void:
 	if not InputMap.has_action(action_name):
 		InputMap.add_action(action_name)
 	var event := InputEventKey.new()
