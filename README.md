@@ -4,18 +4,24 @@
 
 ## Platform policy
 - **Windows PC:** only planned commercial launch platform.
-- **Android:** internal/closed QA build only. No public Android release is planned in this milestone.
+- **Android:** internal/closed QA build only. No public Android release is planned for this milestone.
 
-## Current prototype
-- Procedural 3D floating island and third-person player.
+## Current playable preview
+- Original floating-island menu background and SKYJAM application icon.
+- Animated loading screen and Arabic-first main menu.
+- English/Arabic interface toggle and dark/light menu appearance.
+- Main menu actions: start mission, LAN multiplayer, settings, controls guide, exit.
+- Pause overlay, mission result report, and restart flow.
+- Procedural 3D floating island, airship, towers, trees, crates, and low-poly scenery.
+- Stylized crew character with player-specific colors, hat, scarf, backpack, face, arms, and boots.
+- Third-person movement and camera.
 - Three weather anchors and matching tools: Wind, Rain, Lightning.
 - Rising Storm Pressure and extraction objective.
-- Physics crates affected by wind.
+- Physical crates affected by the wind tool.
 - Local save profile and Incident Report.
-- Arabic-first UI with English toggle and dark/light HUD.
 - Android touch joystick, camera drag, and on-screen controls.
 - ENet host/join for trusted local-network QA.
-- GitHub Actions validation and Windows export.
+- GitHub Actions validation and Windows/Android export.
 
 ## Open the project on Android
 1. Install the official Godot 4.7.2 Android Editor.
@@ -26,8 +32,13 @@
 
 Official Android editor: https://godotengine.org/download/android/
 
-## PC build
-Pushes to main trigger the GitHub Actions workflow. A successful workflow uploads a Windows preview artifact named SKYJAM-Windows-Preview.
+## Build downloads
+Pushes to main trigger GitHub Actions. Successful runs upload:
+- SKYJAM-Windows-Preview
+- SKYJAM-Android-QA
+
+Open the latest workflow run:
+https://github.com/sxz578w-ctrl/SKYJAM/actions
 
 ## Controls
 
@@ -53,7 +64,16 @@ Pushes to main trigger the GitHub Actions workflow. A successful workflow upload
 - docs/PRODUCT_ARCHITECTURE.md — vision, competition, UX, architecture, data model, and roadmap.
 - docs/SECURITY_AND_QA.md — security boundaries and release gates.
 - docs/DEVELOPMENT_ROADMAP.md — production phases.
-- Existing GDD and TDD files remain the design baseline.
+- GDD and TDD files remain the design baseline.
 
-## Project status
-This is an implementation prototype, not a certified production release. Steamworks integration, polished final art/audio, full multiplayer validation, device performance certification, and final store readiness remain release blockers.
+## CI checks
+The GitHub Actions pipeline:
+1. Imports the project and fails on script parse errors.
+2. Starts the main scene and fails on runtime script errors.
+3. Runs gameplay rule tests.
+4. Verifies the loading screen, main menu, camera, app icon, and menu background.
+5. Exports Windows Desktop.
+6. Exports Android QA APK.
+
+## Release status
+This is an actively tested pre-release prototype, not a certified production release. Steamworks integration, final character/environment animation, final audio, authoritative online multiplayer, full device performance certification, and store readiness remain release blockers.
