@@ -30,6 +30,8 @@ var _storm_pressure: float = 8.0
 var _mission_elapsed: float = 0.0
 var _mission_finished: bool = false
 var _mission_success: bool = false
+var _world_initialized: bool = false
+var _world_loading: bool = false
 var _game_started: bool = false
 var _loading_finished: bool = false
 var _loading_elapsed: float = 0.0
@@ -77,16 +79,24 @@ var _pause_overlay: Control
 func _ready() -> void:
 	_configure_input()
 	_load_profile()
+	_build_interface()
+	_connect_network_signals()
+	_refresh_interface()
+	set_process(true)
+
+func _ensure_world_initialized() -> void:
+	if _world_initialized:
+		return
 	_build_environment()
 	_build_island()
 	_build_anchors()
 	_build_physics_props()
 	_build_players_root()
 	_spawn_player(1)
-	_build_interface()
-	_connect_network_signals()
-	_refresh_interface()
-	set_process(true)
+	for player_value in _players.values():
+		if is_instance_valid(player_value):
+			player_value.set_physics_process(false)
+	_world_initialized = true
 
 func _process(delta: float) -> void:
 	if _game_started and not _mission_finished and not _paused and multiplayer.is_server():
@@ -500,6 +510,7 @@ func _spawn_player(peer_id: int) -> void:
 	player.name = "Player_%d" % peer_id
 	player.set_multiplayer_authority(peer_id, true)
 	_players_root.add_child(player)
+	player.set_physics_process(_game_started)
 	player.global_position = _spawn_position(peer_id)
 	player.set_physics_process(_game_started)
 	var color: Color = PLAYER_COLORS[(peer_id - 1) % PLAYER_COLORS.size()]
@@ -1030,6 +1041,21 @@ func _build_pause_overlay() -> void:
 	content_box.add_child(menu_button)
 
 func _start_mission() -> void:
+	if _world_loading:
+		return
+	if not _world_initialized:
+		_world_loading = true
+		if is_instance_valid(_menu_ui):
+			_menu_ui.call("show_loading_screen", "جاري تجهيز الجزيرة وطاقم الطقس")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_ensure_world_initialized()
+		await get_tree().process_frame
+		if is_instance_valid(_menu_ui):
+			_menu_ui.call("finish_loading_screen")
+		_world_loading = false
+	elif _paused or _mission_finished:
+		_reset_mission()
 	_game_started = true
 	_paused = false
 	_mission_finished = false
@@ -1352,6 +1378,7 @@ func _network_status(text_value: String) -> void:
 		_network_status_label.text = text_value
 
 func _host_lan_game() -> void:
+	_ensure_world_initialized()
 	var result: int = NetworkService.host_game()
 	if result == OK:
 		_clear_players()
@@ -1362,6 +1389,7 @@ func _host_lan_game() -> void:
 		_network_status("تعذر إنشاء الغرفة: %d" % result)
 
 func _join_lan_game() -> void:
+	_ensure_world_initialized()
 	var result: int = NetworkService.join_game(_ip_input.text)
 	if result == OK:
 		_network_status("جارٍ الاتصال..." if not _is_english else "Connecting...")
