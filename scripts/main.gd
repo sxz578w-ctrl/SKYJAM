@@ -9,7 +9,7 @@ const EXIT_RANGE: float = 4.2
 const STORM_RATE: float = 0.27
 const TOOL_COOLDOWN_MSEC: int = 550
 const WEATHER_CONDUIT_POSITION: Vector3 = Vector3(0.0, 0.0, 0.0)
-const WEATHER_COMBO_RADIUS: float = 5.5
+const WEATHER_COMBO_RADIUS: float = 3.0
 const WEATHER_COMBO_WINDOW_MSEC: int = 9000
 const RESCUE_FALL_HEIGHT: float = -4.5
 
@@ -117,6 +117,9 @@ func _ensure_world_initialized() -> void:
 func _process(delta: float) -> void:
 	if _game_started and not _mission_finished and not _paused and multiplayer.is_server():
 		_mission_elapsed += delta
+		if not _combo_sequence.is_empty() and Time.get_ticks_msec() - _combo_last_action_msec > WEATHER_COMBO_WINDOW_MSEC:
+			_combo_sequence.clear()
+			_combo_last_action_msec = 0
 		_update_dynamic_weather(delta)
 		var storm_rate: float = GameRules.event_storm_rate(STORM_RATE, _weather_event_type)
 		_storm_pressure = GameRules.normalize_storm(_storm_pressure + storm_rate * delta)
