@@ -16,6 +16,8 @@ func _run_startup_test() -> void:
 	assert(menu.visible, "Main menu UI must be visible after loading.")
 	var main_menu: Control = menu.find_child("MainMenu", true, false) as Control
 	assert(main_menu != null and main_menu.visible, "Main menu screen must be shown after loading.")
+	var menu_buttons: Array[Node] = menu.find_children("*", "Button", true, false)
+	assert(menu_buttons.size() >= 12, "The title screen must expose the primary menu and navigation controls.")
 
 	assert(not bool(game.get("_world_initialized")), "The 3D world must stay unloaded until the player starts a mission.")
 	var camera_before_start: Camera3D = game.get_viewport().get_camera_3d()
