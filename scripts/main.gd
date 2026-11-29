@@ -750,27 +750,206 @@ func _server_use_tool(peer_id: int, tool: String) -> void:
 	var player: CharacterBody3D = _players.get(peer_id) as CharacterBody3D
 	if player == null:
 		return
-	var anchor_index: int = _nearest_anchor(player.global_position)
-	if anchor_index >= 0 and player.global_position.distance_to(_anchor_nodes[anchor_index].global_position) <= ANCHOR_USE_RANGE:
-		if _anchor_active[anchor_index]:
-			_show_toast("هذا الجهاز يعمل بالفعل" if not _is_english else "This anchor is already stable")
-		elif _anchor_types[anchor_index] == tool:
-			_anchor_progress[anchor_index] = GameRules.advance_progress(_anchor_progress[anchor_index], 36.0)
-			if _anchor_progress[anchor_index] >= 100.0:
-				_anchor_active[anchor_index] = true
-				_storm_pressure = GameRules.normalize_storm(_storm_pressure - 16.0)
-				_show_toast("تم تثبيت جهاز الطقس!" if not _is_english else "Weather Anchor stabilized!")
-			else:
-				_show_toast("استمر! الجهاز يقترب من الاستقرار" if not _is_english else "Keep going! Anchor is charging")
-		else:
-			_wrong_tool_uses += 1
-			_storm_pressure = GameRules.normalize_storm(_storm_pressure + 4.0)
-			_show_toast("الأداة غير مناسبة لهذا الجهاز" if not _is_english else "Wrong tool for this anchor")
+
+	var conduit_distance: float = player.global_position.distance_to(WEATHER_CONDUIT_POSITION)
+	if conduit_distance <= WEATHER_COMBO_RADIUS:
+		_register_weather_combo(tool)
 	else:
-		_apply_tool_to_environment(peer_id, tool, player.global_position)
+		var anchor_index: int = _nearest_anchor(player.global_position)
+		if anchor_index >= 0 and player.global_position.distance_to(_anchor_nodes[anchor_index].global_position) <= ANCHOR_USE_RANGE:
+			if _anchor_active[anchor_index]:
+				_show_toast("هذا الجهاز يعمل بالفعل" if not _is_english else "This anchor is already stable")
+			elif _anchor_types[anchor_index] == tool:
+				_anchor_progress[anchor_index] = GameRules.advance_progress(_anchor_progress[anchor_index], 36.0)
+				if _anchor_progress[anchor_index] >= 100.0:
+					_anchor_active[anchor_index] = true
+					_storm_pressure = GameRules.normalize_storm(_storm_pressure - 16.0)
+					_show_toast("تم تثبيت جهاز الطقس!" if not _is_english else "Weather Anchor stabilized!")
+				else:
+					_show_toast("استمر! الجهاز يقترب من الاستقرار" if not _is_english else "Keep going! Anchor is charging")
+			else:
+				_wrong_tool_uses += 1
+				_storm_pressure = GameRules.normalize_storm(_storm_pressure + 4.0)
+				_show_toast("الأداة غير مناسبة لهذا الجهاز" if not _is_english else "Wrong tool for this anchor")
+		else:
+			_apply_tool_to_environment(peer_id, tool, player.global_position)
 
 	_publish_game_state()
 	_update_anchor_visuals()
+
+func _register_weather_combo(tool: String) -> void:
+	var now: int = Time.get_ticks_msec()
+	if _combo_last_action_msec == 0 or now - _combo_last_action_msec > WEATHER_COMBO_WINDOW_MSEC:
+		_combo_sequence.clear()
+	if _combo_sequence.has(tool):
+		_combo_sequence.clear()
+	_combo_sequence.append(tool)
+	_combo_last_action_msec = now
+
+	var combo_id: String = GameRules.resolve_weather_combo(_combo_sequence)
+	if combo_id.is_empty():
+		var first_tool: String = _tool_display_name(_combo_sequence[0])
+		_show_toast(("تم تسجيل %s — اختر أداة مختلفة خلال 9 ثوانٍ" % first_tool) if not _is_english else ("%s registered — use a different tool within 9 seconds" % first_tool))
+	else:
+		_execute_weather_combo(combo_id)
+		if combo_id == "storm_triad":
+			_combo_sequence.clear()
+			_combo_last_action_msec = 0
+	_publish_game_state()
+
+func _execute_weather_combo(combo_id: String) -> void:
+	_storm_pressure = GameRules.normalize_storm(_storm_pressure + GameRules.combo_storm_change(combo_id))
+	for anchor_index in range(_anchor_progress.size()):
+		var bonus: float = GameRules.combo_anchor_bonus(combo_id, anchor_index)
+		if bonus <= 0.0 or _anchor_active[anchor_index]:
+			continue
+		_anchor_progress[anchor_index] = GameRules.advance_progress(_anchor_progress[anchor_index], bonus)
+		if _anchor_progress[anchor_index] >= 100.0:
+			_anchor_active[anchor_index] = true
+	_combo_total += 1
+	_update_anchor_visuals()
+	_show_toast(_combo_message(combo_id))
+
+func _combo_message(combo_id: String) -> String:
+	if _is_english:
+		match combo_id:
+			"wind_rain":
+				return "WEATHER COMBO: WIND + RAIN — Storm -10, Rain Anchor +24"
+			"rain_lightning":
+				return "WEATHER COMBO: RAIN + LIGHTNING — Storm -10, Lightning Anchor +24"
+			"wind_lightning":
+				return "WEATHER COMBO: WIND + LIGHTNING — Storm -8, Wind Anchor +24"
+			"storm_triad":
+				return "SUPER COMBO: ALL THREE TOOLS — Storm -22, All Anchors +18"
+	else:
+		match combo_id:
+			"wind_rain":
+				return "تناغم الرياح والمطر! العاصفة -10 وجهاز المطر +24"
+			"rain_lightning":
+				return "تناغم المطر والبرق! العاصفة -10 وجهاز البرق +24"
+			"wind_lightning":
+				return "تناغم الرياح والبرق! العاصفة -8 وجهاز الرياح +24"
+			"storm_triad":
+				return "تناغم خارق! الأدوات الثلاث: العاصفة -22 وجميع الأجهزة +18"
+	return "WEATHER COMBO"
+
+func _update_dynamic_weather(delta: float) -> void:
+	if _weather_event_type.is_empty():
+		_next_weather_event_in -= delta
+		if _next_weather_event_in <= 0.0:
+			_start_dynamic_weather_event()
+		return
+
+	_weather_event_time_left = maxf(_weather_event_time_left - delta, 0.0)
+	if _weather_event_type == "wind_gust":
+		_weather_event_pulse_timer -= delta
+		if _weather_event_pulse_timer <= 0.0:
+			_apply_wind_gust()
+			_weather_event_pulse_timer = 4.5
+
+	if _weather_event_time_left <= 0.0:
+		_weather_event_type = ""
+		_weather_event_pulse_timer = 0.0
+		_next_weather_event_in = randf_range(38.0, 52.0)
+		_show_toast("هدأ الطقس مؤقتاً" if not _is_english else "The weather has settled for now")
+		_publish_game_state()
+
+func _start_dynamic_weather_event() -> void:
+	var event_choice: int = randi_range(0, 2)
+	match event_choice:
+		0:
+			_weather_event_type = "wind_gust"
+		1:
+			_weather_event_type = "rain_surge"
+		_:
+			_weather_event_type = "lightning_surge"
+	_weather_event_time_left = GameRules.event_duration(_weather_event_type)
+	_weather_event_pulse_timer = 0.0
+	_next_weather_event_in = 0.0
+	_show_toast(_weather_event_message(_weather_event_type))
+	if _weather_event_type == "wind_gust":
+		_apply_wind_gust()
+	_publish_game_state()
+
+func _weather_event_message(event_type: String) -> String:
+	if _is_english:
+		match event_type:
+			"wind_gust":
+				return "DYNAMIC EVENT: WIND GUST — loose cargo and crew may be pushed"
+			"rain_surge":
+				return "DYNAMIC EVENT: RAIN SURGE — storm pressure is falling"
+			"lightning_surge":
+				return "DYNAMIC EVENT: LIGHTNING SURGE — storm pressure is rising faster"
+	else:
+		match event_type:
+			"wind_gust":
+				return "حدث طقس: هبات رياح قوية — انتبهوا للشحنة والطاقم"
+			"rain_surge":
+				return "حدث طقس: أمطار غزيرة — ضغط العاصفة ينخفض"
+			"lightning_surge":
+				return "حدث طقس: اندفاع البرق — ضغط العاصفة يرتفع بسرعة"
+	return ""
+
+func _apply_wind_gust() -> void:
+	for crate in _crates:
+		if not is_instance_valid(crate):
+			continue
+		var direction: Vector3 = crate.global_position - WEATHER_CONDUIT_POSITION
+		direction.y = 0.0
+		if direction.length_squared() < 0.01:
+			direction = Vector3.RIGHT
+		direction = direction.normalized()
+		crate.apply_central_impulse(direction * 3.2 + Vector3.UP * 1.1)
+
+	for peer_value in _players.keys():
+		var peer_id: int = int(peer_value)
+		var player: CharacterBody3D = _players[peer_id] as CharacterBody3D
+		if player == null or player.global_position.distance_to(WEATHER_CONDUIT_POSITION) > 12.0:
+			continue
+		var direction: Vector3 = player.global_position - WEATHER_CONDUIT_POSITION
+		direction.y = 0.0
+		if direction.length_squared() < 0.01:
+			direction = Vector3.RIGHT
+		direction = direction.normalized()
+		if NetworkService.network_enabled:
+			rpc("client_apply_weather_gust", peer_id, direction)
+		else:
+			client_apply_weather_gust(peer_id, direction)
+
+@rpc("authority", "call_local", "reliable")
+func client_apply_weather_gust(peer_id: int, direction: Vector3) -> void:
+	if peer_id != multiplayer.get_unique_id():
+		return
+	var player: CharacterBody3D = _players.get(peer_id) as CharacterBody3D
+	if player == null:
+		return
+	player.velocity += direction * 3.4 + Vector3.UP * 2.2
+
+func _check_for_fallen_players() -> void:
+	for peer_value in _players.keys():
+		var peer_id: int = int(peer_value)
+		var player: CharacterBody3D = _players[peer_id] as CharacterBody3D
+		if player != null and player.global_position.y < RESCUE_FALL_HEIGHT:
+			_rescue_player(peer_id)
+
+func _rescue_player(peer_id: int) -> void:
+	var destination: Vector3 = _spawn_position(peer_id)
+	_rescue_count += 1
+	_storm_pressure = GameRules.normalize_storm(_storm_pressure + 6.0)
+	if NetworkService.network_enabled:
+		rpc("client_rescue_player", peer_id, destination, _storm_pressure, _rescue_count)
+	else:
+		client_rescue_player(peer_id, destination, _storm_pressure, _rescue_count)
+
+@rpc("authority", "call_local", "reliable")
+func client_rescue_player(peer_id: int, destination: Vector3, pressure: float, rescue_total: int) -> void:
+	var player: CharacterBody3D = _players.get(peer_id) as CharacterBody3D
+	if player != null:
+		player.global_position = destination
+		player.velocity = Vector3.ZERO
+	_storm_pressure = GameRules.normalize_storm(pressure)
+	_rescue_count = rescue_total
+	_show_toast("تم إنقاذ أحد أفراد الطاقم! +6 ضغط عاصفة" if not _is_english else "Crew rescue! +6 storm pressure")
 
 func _apply_tool_to_environment(peer_id: int, tool: String, player_position: Vector3) -> void:
 	if tool == "wind":
