@@ -187,8 +187,10 @@ func _build_environment() -> void:
 	environment.ambient_light_color = Color(0.72, 0.82, 0.91)
 	environment.ambient_light_energy = 0.72
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world_environment.name = "WorldEnvironment"
 	world_environment.environment = environment
 	add_child(world_environment)
+	_activate_selected_biome()
 
 	var sunlight := DirectionalLight3D.new()
 	sunlight.rotation_degrees = Vector3(-52.0, -28.0, 0.0)
