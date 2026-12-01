@@ -1,18 +1,17 @@
-extends SceneTree
+extends Node
 
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
 
-func _initialize() -> void:
+func _ready() -> void:
 	call_deferred("_run_hub_test")
 
 func _run_hub_test() -> void:
 	var game: Node = MAIN_SCENE.instantiate()
-	root.add_child(game)
-	await process_frame
-
+	get_tree().root.add_child(game)
+	await get_tree().process_frame
 	await game.call("_open_flight_deck")
-	await process_frame
-	await process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 	assert(bool(game.get("_world_initialized")), "Opening the Flight Deck must initialize the 3D hub world.")
 	var ship := game.get("_airship_hub_root") as Node3D
@@ -23,7 +22,8 @@ func _run_hub_test() -> void:
 	assert(ship.get_node_or_null("AirshipWalkableDeck/BoardingRampCollision") != null, "The ship must have a boarding ramp collision.")
 
 	var players: Dictionary = game.get("_players")
-	var player := players.get(multiplayer.get_unique_id()) as CharacterBody3D
+	var local_peer_id: int = game.get_multiplayer().get_unique_id()
+	var player := players.get(local_peer_id) as CharacterBody3D
 	assert(player != null, "The captain player must spawn in the hub.")
 	var expected_deck_position: Vector3 = ship.to_global(Vector3(0.0, 3.08, 0.0))
 	assert(player.global_position.distance_to(expected_deck_position) < 0.25, "The captain must spawn on the airship deck.")
@@ -32,9 +32,9 @@ func _run_hub_test() -> void:
 	assert(not flight_panel.visible, "Explore Ship must close the overlay.")
 	assert(player.is_physics_processing(), "Explore Ship must enable player movement.")
 	await game.call("_open_flight_deck", "workshop")
-	await process_frame
+	await get_tree().process_frame
 	assert(flight_panel.visible, "Workshop station must reopen the Flight Deck panel.")
 
 	print("SKYJAM airship hub: world bootstrap, walkable deck, boarding ramp, player placement and station navigation passed.")
 	game.queue_free()
-	quit(0)
+	get_tree().quit()
