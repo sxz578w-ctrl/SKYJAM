@@ -45,7 +45,8 @@ func _run_content_tests() -> void:
 	assert(weekly_seed_a == weekly_seed_b, "Weekly challenge seed must be stable within one week.")
 	assert(weekly_seed_a != weekly_seed_next, "A new week must produce a different challenge seed.")
 	assert(not bool(progression.call("has_completed_weekly_challenge", weekly_seed_a)), "A new weekly seed must be claimable.")
-	progression.set("weekly_completed_seeds", [weekly_seed_a])
+	var completed_seeds: Array[int] = [weekly_seed_a]
+	progression.set("weekly_completed_seeds", completed_seeds)
 	assert(bool(progression.call("has_completed_weekly_challenge", weekly_seed_a)), "A completed weekly seed must not be claimable again.")
 	assert(not bool(progression.call("has_completed_weekly_challenge", weekly_seed_next)), "A different weekly seed must remain claimable.")
 
