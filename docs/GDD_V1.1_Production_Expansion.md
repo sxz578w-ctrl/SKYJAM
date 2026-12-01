@@ -171,3 +171,20 @@ SKYJAM لعبة مغامرة تعاونية فيزيائية من منظور ا�
 ## 13. بوابة الاعتماد
 
 يقبل كل إصدار بعد تحقق أربعة أبعاد: متعة واضحة في اختبار لاعبين، إكمال المهمة دون Soft-lock، استقرار الشبكة والحفظ، وتحقيق ميزانية الأداء على أجهزة مرجعية محددة.
+
+
+## Implementation Status — V0.3.0 Expanded Systems QA
+
+The current QA branch implements the following design systems at prototype level:
+
+- Three selectable procedural biomes: Cloudbreak Forest, Sunscar Dunes and Frostbell Reach.
+- A tool-specific signature objective for each biome: Wind turbine, Rain reservoir and Lightning beacon.
+- Wind/Rain/Lightning anchors, Weather Conduit pair combos and Super Combo.
+- Dynamic weather events and rescue/respawn.
+- Sky Colossus four-phase encounter with three tool-specific tethers and extraction gating.
+- Four optional crew roles with active abilities and cooldowns.
+- A procedural SKYJAM airship with a walkable deck/ramp, Flight Deck selection, workshop upgrades, crew stations, trophy stats and saved crew identity.
+- Persistent Sky Bolts, XP/levels, mission rewards, upgrade levels, weekly challenge seeds and lifetime statistics.
+- Crew emotes, local Incident Report PNG export and offline procedural sound effects.
+
+**Scope boundary:** these systems form an expanded playable QA implementation. They do not certify commercial release, Steam internet multiplayer, final authored art, final ship asset integration, production animation/audio, or 1–4 player network stability. Production acceptance gates remain in the roadmap.
