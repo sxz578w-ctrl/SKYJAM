@@ -37,6 +37,8 @@ var _selected_island_id: String = "cloudbreak_forest"
 var _selected_role_id: String = "navigator"
 var _mission_seed: int = 20261201
 var _player_roles: Dictionary = {}
+var _emote_cooldowns: Dictionary = {}
+var _next_emote_index: int = 0
 var _role_cooldowns: Dictionary = {}
 var _rescue_shields: Dictionary = {}
 var _pilot_beacon_node: Node3D
@@ -109,6 +111,9 @@ var _menu_modal_title: Label
 var _menu_modal_body: Label
 var _pause_overlay: Control
 var _ability_button: Button
+var _emote_button: Button
+var _crew_name_input: LineEdit
+var _crew_banner_button: Button
 var _flight_deck_panel: PanelContainer
 var _flight_deck_island_label: Label
 var _flight_deck_role_label: Label
@@ -304,6 +309,7 @@ func _create_airship() -> void:
 	ship.rotation_degrees.y = -24.0
 	add_child(ship)
 	_airship_hub_root = ship
+	_update_crew_ship_banner()
 func _create_tree(position: Vector3, leaf_color: Color) -> void:
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
@@ -1241,6 +1247,9 @@ func _build_interface() -> void:
 	_ability_button = _make_button("قدرة التخصص", Vector2(190, 52))
 	_ability_button.pressed.connect(_on_role_ability_pressed)
 	tool_grid.add_child(_ability_button)
+	_emote_button = _make_button("إيماءة الطاقم", Vector2(190, 52))
+	_emote_button.pressed.connect(_on_emote_pressed)
+	tool_grid.add_child(_emote_button)
 
 	_toast_label = Label.new()
 	_toast_label.anchor_left = 0.5
@@ -1471,6 +1480,22 @@ func _build_flight_deck_panel() -> void:
 	title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.42))
 	content.add_child(title)
 
+	var identity_row := HBoxContainer.new()
+	identity_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_child(identity_row)
+	_crew_name_input = LineEdit.new()
+	_crew_name_input.custom_minimum_size = Vector2(220, 44)
+	_crew_name_input.text = ProgressionService.crew_name
+	_crew_name_input.max_length = 18
+	_crew_name_input.placeholder_text = "اسم الطاقم"
+	identity_row.add_child(_crew_name_input)
+	var save_identity_button := _make_button("حفظ الاسم", Vector2(115, 44))
+	save_identity_button.pressed.connect(_save_crew_identity)
+	identity_row.add_child(save_identity_button)
+	_crew_banner_button = _make_button("راية الطاقم", Vector2(125, 44))
+	_crew_banner_button.pressed.connect(_cycle_crew_banner)
+	identity_row.add_child(_crew_banner_button)
+
 	_flight_deck_stats_label = Label.new()
 	_flight_deck_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_flight_deck_stats_label.add_theme_font_size_override("font_size", 16)
@@ -1620,6 +1645,10 @@ func _refresh_flight_deck_panel() -> void:
 	_flight_deck_role_label.text = "%s\n%s" % [_role_display_name(_selected_role_id, _is_english), _role_description(_selected_role_id, _is_english)]
 	_flight_deck_upgrade_label.text = ("WORKSHOP UPGRADES\nTool Power %d/5  •  Storm Shield %d/5  •  Rescue Training %d/5" % [ProgressionService.upgrade_level("tool_power"), ProgressionService.upgrade_level("storm_shield"), ProgressionService.upgrade_level("rescue_training")]) if _is_english else ("ترقيات الورشة\nقوة الأدوات %d/5  •  عزل العاصفة %d/5  •  تدريب الإنقاذ %d/5" % [ProgressionService.upgrade_level("tool_power"), ProgressionService.upgrade_level("storm_shield"), ProgressionService.upgrade_level("rescue_training")])
 	_flight_deck_trophies_label.text = ("TROPHY GALLERY\nWins %d  •  Colossus defeats %d  •  Combos %d  •  Rescues %d  •  Weekly challenges %d" % [ProgressionService.wins, ProgressionService.colossus_defeats, ProgressionService.total_combos, ProgressionService.total_rescues, ProgressionService.weekly_challenges_completed]) if _is_english else ("قاعة الكؤوس والإنجازات\nانتصارات %d  •  هزيمة العملاق %d  •  تركيبات %d  •  إنقاذ %d  •  تحديات أسبوعية %d" % [ProgressionService.wins, ProgressionService.colossus_defeats, ProgressionService.total_combos, ProgressionService.total_rescues, ProgressionService.weekly_challenges_completed])
+	if is_instance_valid(_crew_name_input):
+		_crew_name_input.text = ProgressionService.crew_name
+	if is_instance_valid(_crew_banner_button):
+		_crew_banner_button.text = _crew_banner_name(ProgressionService.crew_banner_index)
 
 func _cycle_selected_island(direction: int) -> void:
 	var islands: Array[String] = IslandDirector.island_names()
@@ -1725,6 +1754,79 @@ func _role_ability_name(role_id: String) -> String:
 			return "PILOT  •  BEACON" if _is_english else "الطيار • المنارة"
 		_:
 			return "NAVIGATOR  •  SCAN" if _is_english else "الملاح • مسح الطقس"
+
+
+func _save_crew_identity() -> void:
+	if not ProgressionService.set_crew_identity(_crew_name_input.text, ProgressionService.crew_banner_index):
+		_show_toast("اسم الطاقم يجب أن يتكون من 3 أحرف على الأقل" if not _is_english else "Crew name must contain at least 3 characters")
+		return
+	_crew_name_input.text = ProgressionService.crew_name
+	_update_crew_ship_banner()
+	_show_toast("تم حفظ هوية الطاقم" if not _is_english else "Crew identity saved")
+	_refresh_flight_deck_panel()
+
+func _cycle_crew_banner() -> void:
+	var next_banner := posmod(ProgressionService.crew_banner_index + 1, 5)
+	ProgressionService.set_crew_identity(_crew_name_input.text, next_banner)
+	_update_crew_ship_banner()
+	_refresh_flight_deck_panel()
+
+func _crew_banner_name(index: int) -> String:
+	var names_ar: Array[String] = ["راية الرياح", "راية المطر", "راية البرق", "راية الغيوم", "راية الذهب"]
+	var names_en: Array[String] = ["Wind Banner", "Rain Banner", "Lightning Banner", "Cloud Banner", "Gold Banner"]
+	return names_en[posmod(index, names_en.size())] if _is_english else names_ar[posmod(index, names_ar.size())]
+
+func _update_crew_ship_banner() -> void:
+	if not is_instance_valid(_airship_hub_root):
+		return
+	var banner := _airship_hub_root.get_node_or_null("Crew_Banner") as Label3D
+	if banner == null:
+		banner = Label3D.new()
+		banner.name = "Crew_Banner"
+		banner.position = Vector3(0.0, 3.85, 0.0)
+		banner.font_size = 38
+		banner.pixel_size = 0.004
+		banner.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_airship_hub_root.add_child(banner)
+	banner.text = "⚑ " + ProgressionService.crew_name
+	var banner_colors: Array[Color] = [Color(0.28, 0.78, 0.96), Color(0.30, 0.64, 0.95), Color(0.97, 0.78, 0.30), Color(0.77, 0.88, 0.98), Color(0.95, 0.66, 0.27)]
+	banner.modulate = banner_colors[posmod(ProgressionService.crew_banner_index, banner_colors.size())]
+
+func _on_emote_pressed() -> void:
+	var emote_ids: Array[String] = ["wave", "cheer", "point", "laugh"]
+	var emote_id: String = emote_ids[posmod(_next_emote_index, emote_ids.size())]
+	_next_emote_index = posmod(_next_emote_index + 1, emote_ids.size())
+	if NetworkService.network_enabled and not multiplayer.is_server():
+		rpc_id(1, "_server_request_crew_emote", emote_id)
+	else:
+		_server_play_crew_emote(multiplayer.get_unique_id(), emote_id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _server_request_crew_emote(emote_id: String) -> void:
+	if not multiplayer.is_server():
+		return
+	_server_play_crew_emote(multiplayer.get_remote_sender_id(), emote_id)
+
+func _server_play_crew_emote(peer_id: int, emote_id: String) -> void:
+	if not ["wave", "cheer", "point", "laugh"].has(emote_id):
+		return
+	var now: int = Time.get_ticks_msec()
+	if now < int(_emote_cooldowns.get(peer_id, 0)):
+		return
+	if not _players.has(peer_id):
+		return
+	_emote_cooldowns[peer_id] = now + 2500
+	if NetworkService.network_enabled and multiplayer.is_server():
+		rpc("client_display_crew_emote", peer_id, emote_id)
+	else:
+		client_display_crew_emote(peer_id, emote_id)
+
+@rpc("authority", "call_local", "reliable")
+func client_display_crew_emote(peer_id: int, emote_id: String) -> void:
+	var player := _players.get(peer_id) as CharacterBody3D
+	if player != null and player.has_method("display_emote"):
+		player.call("display_emote", emote_id)
+
 
 func _on_role_ability_pressed() -> void:
 	if _mission_finished or _paused or not _game_started:
@@ -2066,6 +2168,8 @@ func _refresh_interface() -> void:
 	_use_button.text = "USE  [E]" if _is_english else "استخدم  [E]"
 	if is_instance_valid(_ability_button):
 		_ability_button.text = _role_ability_name(_selected_role_id)
+	if is_instance_valid(_emote_button):
+		_emote_button.text = "CREW EMOTE" if _is_english else "إيماءة الطاقم"
 	_tool_buttons["wind"].text = "WIND  [1]" if _is_english else "ريح  [1]"
 	_tool_buttons["rain"].text = "RAIN  [2]" if _is_english else "مطر  [2]"
 	_tool_buttons["lightning"].text = "BOLT  [3]" if _is_english else "برق  [3]"
