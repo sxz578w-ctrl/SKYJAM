@@ -16,6 +16,7 @@ var total_rescues: int = 0
 var colossus_defeats: int = 0
 var weekly_challenges_completed: int = 0
 var last_weekly_seed: int = 0
+var weekly_completed_seeds: Array[int] = []
 var selected_island_id: String = "cloudbreak_forest"
 var selected_role_id: String = "navigator"
 var crew_name: String = "Cloud Runners"
@@ -58,6 +59,13 @@ func load_profile() -> void:
 	colossus_defeats = maxi(0, int(config.get_value("profile", "colossus_defeats", 0)))
 	weekly_challenges_completed = maxi(0, int(config.get_value("profile", "weekly_challenges_completed", 0)))
 	last_weekly_seed = maxi(0, int(config.get_value("profile", "last_weekly_seed", 0)))
+	weekly_completed_seeds.clear()
+	var stored_weekly_seeds: Variant = config.get_value("profile", "weekly_completed_seeds", [])
+	if stored_weekly_seeds is Array:
+		for stored_seed in stored_weekly_seeds:
+			var seed_value := int(stored_seed)
+			if seed_value > 0 and not weekly_completed_seeds.has(seed_value):
+				weekly_completed_seeds.append(seed_value)
 	selected_island_id = str(config.get_value("profile", "selected_island_id", "cloudbreak_forest"))
 	selected_role_id = str(config.get_value("profile", "selected_role_id", "navigator"))
 	crew_name = str(config.get_value("profile", "crew_name", "Cloud Runners")).strip_edges()
@@ -88,6 +96,7 @@ func save_profile() -> bool:
 	config.set_value("profile", "colossus_defeats", colossus_defeats)
 	config.set_value("profile", "weekly_challenges_completed", weekly_challenges_completed)
 	config.set_value("profile", "last_weekly_seed", last_weekly_seed)
+	config.set_value("profile", "weekly_completed_seeds", weekly_completed_seeds)
 	config.set_value("profile", "selected_island_id", selected_island_id)
 	config.set_value("profile", "selected_role_id", selected_role_id)
 	config.set_value("profile", "crew_name", crew_name)
@@ -133,6 +142,9 @@ static func cost_for_upgrade(upgrade_id: String, current_level: int) -> int:
 			base_cost = 60
 	return base_cost + maxi(current_level, 0) * 45
 
+func has_completed_weekly_challenge(seed_value: int) -> bool:
+	return seed_value > 0 and weekly_completed_seeds.has(seed_value)
+
 func set_crew_identity(name_value: String, banner_value: int) -> bool:
 	var clean_name := name_value.strip_edges()
 	if clean_name.length() < 3:
@@ -162,9 +174,12 @@ func award_mission(success: bool, elapsed: float, combo_count: int, rescue_count
 	total_rescues += maxi(rescue_count, 0)
 	if success and boss_defeated:
 		colossus_defeats += 1
-	if success and weekly_seed > 0 and weekly_seed != last_weekly_seed:
+	if success and weekly_seed > 0 and not has_completed_weekly_challenge(weekly_seed):
 		reward += 50
 		weekly_challenges_completed += 1
+		weekly_completed_seeds.append(weekly_seed)
+		if weekly_completed_seeds.size() > 128:
+			weekly_completed_seeds.pop_front()
 		last_weekly_seed = weekly_seed
 	sky_bolts += reward
 	experience += (45 if success else 12) + maxi(combo_count, 0) * 8 + maxi(rescue_count, 0) * 4
