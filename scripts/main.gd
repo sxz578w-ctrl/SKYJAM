@@ -2308,7 +2308,9 @@ func _update_hud() -> void:
 
 	if is_instance_valid(_combo_status_label):
 		if _combo_sequence.is_empty():
-			_combo_status_label.text = "WEATHER CONDUIT: combine two different tools" if _is_english else "منصة التناغم: ادمج أداتين مختلفتين قرب البلورة"
+			var objective_tool_name: String = _tool_display_name(IslandDirector.objective_tool(_selected_island_id))
+			var objective_progress_text := "CLEARED" if _biome_objective_active else "%d%%" % int(_biome_objective_progress)
+			_combo_status_label.text = ("OBJECTIVE: %s • %s • TOOL %s" % [IslandDirector.objective_name(_selected_island_id, true), objective_progress_text, objective_tool_name]) if _is_english else ("هدف الجزيرة: %s • %s • الأداة %s" % [IslandDirector.objective_name(_selected_island_id), objective_progress_text, objective_tool_name])
 		elif _combo_sequence.size() == 1:
 			var first_tool: String = _tool_display_name(_combo_sequence[0])
 			_combo_status_label.text = ("Combo: %s — add another tool within 9s" % first_tool) if _is_english else ("بدأ التناغم بـ %s — أضف أداة مختلفة خلال 9 ثوانٍ" % first_tool)
