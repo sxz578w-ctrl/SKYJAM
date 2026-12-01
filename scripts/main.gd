@@ -176,6 +176,22 @@ func _process(delta: float) -> void:
 	if _game_started:
 		_update_hud()
 
+
+func _play_game_sfx(sound_id: String, volume_db: float = -11.0) -> void:
+	if not ["wind", "rain", "lightning", "combo", "rescue", "boss", "victory", "failure", "mission_start", "ui_click"].has(sound_id):
+		return
+	if NetworkService.network_enabled and multiplayer.is_server():
+		rpc("client_play_game_sfx", sound_id, volume_db)
+	else:
+		AudioService.play(sound_id, volume_db)
+
+@rpc("authority", "call_local", "reliable")
+func client_play_game_sfx(sound_id: String, volume_db: float = -11.0) -> void:
+	if not ["wind", "rain", "lightning", "combo", "rescue", "boss", "victory", "failure", "mission_start", "ui_click"].has(sound_id):
+		return
+	AudioService.play(sound_id, volume_db)
+
+
 func _configure_input() -> void:
 	_add_key_action("move_forward", KEY_W)
 	_add_key_action("move_backward", KEY_S)
@@ -424,6 +440,7 @@ func _update_colossus(delta: float) -> void:
 	var previous_phase: String = _colossus.phase
 	if not _colossus.has_started() and _mission_elapsed >= 72.0:
 		_colossus.start_event()
+		_play_game_sfx("boss", -5.0)
 		_show_toast("تحذير: ظهور العملاق السماوي" if not _is_english else "Warning: Sky Colossus approaching")
 	_colossus.advance(delta)
 	if _colossus.phase != previous_phase:
@@ -767,6 +784,7 @@ func _server_use_tool(peer_id: int, tool: String) -> void:
 		return
 	_last_tool_use[peer_id] = now
 	_tool_uses += 1
+	_play_game_sfx(tool, -15.0)
 
 	var player: CharacterBody3D = _players.get(peer_id) as CharacterBody3D
 	if player == null:
@@ -856,6 +874,7 @@ func _register_weather_combo(tool: String) -> void:
 	_publish_game_state()
 
 func _execute_weather_combo(combo_id: String) -> void:
+	_play_game_sfx("combo", -7.0)
 	_storm_pressure = GameRules.normalize_storm(_storm_pressure + GameRules.combo_storm_change(combo_id))
 	for anchor_index in range(_anchor_progress.size()):
 		var bonus: float = GameRules.combo_anchor_bonus(combo_id, anchor_index)
@@ -924,6 +943,8 @@ func _start_dynamic_weather_event() -> void:
 	_weather_event_time_left = GameRules.event_duration(_weather_event_type)
 	_weather_event_pulse_timer = 0.0
 	_next_weather_event_in = 0.0
+	var weather_sound: String = "wind" if _weather_event_type == "wind_gust" else ("rain" if _weather_event_type == "rain_surge" else "lightning")
+	_play_game_sfx(weather_sound, -10.0)
 	_show_toast(_weather_event_message(_weather_event_type))
 	if _weather_event_type == "wind_gust":
 		_apply_wind_gust()
@@ -991,6 +1012,7 @@ func _check_for_fallen_players() -> void:
 			_rescue_player(peer_id)
 
 func _rescue_player(peer_id: int) -> void:
+	_play_game_sfx("rescue", -8.0)
 	var destination: Vector3 = _spawn_position(peer_id)
 	_rescue_count += 1
 	var penalty: float = maxf(0.0, 6.0 - ProgressionService.rescue_pressure_reduction())
@@ -1140,6 +1162,7 @@ func _finish_mission(success: bool) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func client_finish_mission(success: bool, elapsed: float, final_storm: float, tool_uses: int, wrong_uses: int) -> void:
+	AudioService.play("victory" if success else "failure", -6.0)
 	_mission_finished = true
 	_mission_success = success
 	_mission_elapsed = elapsed
@@ -1476,6 +1499,7 @@ func _start_mission() -> void:
 	_game_started = true
 	_paused = false
 	_mission_finished = false
+	_play_game_sfx("mission_start", -10.0)
 	if is_instance_valid(_menu_ui):
 		_menu_ui.visible = false
 	if is_instance_valid(_flight_deck_panel):
@@ -1783,6 +1807,7 @@ func _cycle_selected_role(direction: int) -> void:
 	_refresh_flight_deck_panel()
 
 func _purchase_ship_upgrade(upgrade_id: String) -> void:
+	_play_game_sfx("ui_click", -16.0)
 	var success: bool = ProgressionService.buy_upgrade(upgrade_id)
 	if success:
 		_show_toast("تم شراء ترقية السفينة وحفظها" if not _is_english else "Ship upgrade purchased and saved")
@@ -1938,6 +1963,7 @@ func _server_play_crew_emote(peer_id: int, emote_id: String) -> void:
 	if not _players.has(peer_id):
 		return
 	_emote_cooldowns[peer_id] = now + 2500
+	_play_game_sfx("ui_click", -16.0)
 	if NetworkService.network_enabled and multiplayer.is_server():
 		rpc("client_display_crew_emote", peer_id, emote_id)
 	else:
