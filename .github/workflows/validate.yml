@@ -59,6 +59,9 @@ jobs:
       - name: Verify loading screen, main menu, camera, and art assets
         run: godot --headless --path . --script res://tests/test_startup_ui.gd
 
+      - name: Verify approved airship model
+        run: godot --headless --path . --script res://tests/test_airship_model.gd
+
       - name: Export Windows Desktop build
         run: |
           mkdir -p build
