@@ -222,7 +222,7 @@ func _build_side_navigation() -> void:
 	navigation.add_theme_constant_override("separation", 8)
 	_main_root.add_child(navigation)
 
-	_tasks_button = _menu_button("▣  المهام اليومية", false)
+	_tasks_button = _menu_button("▣  أهداف الرحلة", false)
 	_tasks_button.custom_minimum_size = Vector2(142, 56)
 	_tasks_button.pressed.connect(func(): _open_modal("tasks"))
 	navigation.add_child(_tasks_button)
@@ -582,7 +582,7 @@ func _refresh_language() -> void:
 	_settings_button.text = "⚙   SETTINGS" if _is_english else "⚙   الإعدادات"
 	_store_button.text = "▣   STORE" if _is_english else "▣   المتجر"
 	_statistics_button.text = "▥   STATISTICS" if _is_english else "▥   الإحصائيات"
-	_tasks_button.text = "▣   DAILY TASKS" if _is_english else "▣   المهام اليومية"
+	_tasks_button.text = "▣   VOYAGE OBJECTIVES" if _is_english else "▣   أهداف الرحلة"
 	_challenges_button.text = "🏆   CHALLENGES" if _is_english else "🏆   التحديات"
 	_achievements_button.text = "✦   ACHIEVEMENTS" if _is_english else "✦   الإنجازات"
 	_guide_button.text = "✦   HOW TO PLAY" if _is_english else "✦   كيف تلعب؟"
