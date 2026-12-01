@@ -123,6 +123,12 @@ static func cost_for_upgrade(upgrade_id: String, current_level: int) -> int:
 			base_cost = 60
 	return base_cost + maxi(current_level, 0) * 45
 
+func weekly_seed_for_time(unix_time: float) -> int:
+	var week_index := int(floor(maxf(unix_time, 0.0) / 604800.0))
+	var seed_text := "SKYJAM_WEEKLY_%d" % week_index
+	var result := int(seed_text.hash() & 0x7fffffff)
+	return 1 if result == 0 else result
+
 func set_selection(island_id: String, role_id: String) -> void:
 	if ["cloudbreak_forest", "sunscar_dunes", "frostbell_reach"].has(island_id):
 		selected_island_id = island_id
