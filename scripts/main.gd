@@ -3,6 +3,7 @@ extends Node3D
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const JOYSTICK_SCRIPT: Script = preload("res://scripts/touch_joystick.gd")
 const MENU_UI_SCRIPT: Script = preload("res://scripts/menu_ui.gd")
+const AIRSHIP_MODEL_SCRIPT: Script = preload("res://scripts/airship_model.gd")
 const ISLAND_RADIUS: float = 16.0
 const ANCHOR_USE_RANGE: float = 5.2
 const EXIT_RANGE: float = 4.2
@@ -266,145 +267,11 @@ func _build_island() -> void:
 
 func _create_airship() -> void:
 	var ship := Node3D.new()
-	ship.name = "WeatherAirship"
+	ship.name = "SKYJAM_Final_Airship"
+	ship.set_script(AIRSHIP_MODEL_SCRIPT)
 	ship.position = Vector3(5.2, 0.0, 13.7)
 	ship.rotation_degrees.y = -24.0
 	add_child(ship)
-
-	var balloon := MeshInstance3D.new()
-	var balloon_mesh := SphereMesh.new()
-	balloon_mesh.radius = 2.2
-	balloon_mesh.height = 4.2
-	balloon.mesh = balloon_mesh
-	balloon.position = Vector3(0.0, 4.0, 0.0)
-	balloon.scale = Vector3(1.45, 0.88, 0.90)
-	balloon.material_override = _material(Color(0.83, 0.68, 0.47), 0.62)
-	ship.add_child(balloon)
-
-	var balloon_band := MeshInstance3D.new()
-	var band_mesh := TorusMesh.new()
-	band_mesh.inner_radius = 2.02
-	band_mesh.outer_radius = 2.12
-	band_mesh.ring_segments = 24
-	balloon_band.mesh = band_mesh
-	balloon_band.position = Vector3(0.0, 4.0, 0.0)
-	balloon_band.scale = Vector3(1.45, 0.88, 0.90)
-	balloon_band.material_override = _material(Color(0.53, 0.30, 0.19), 0.45)
-	ship.add_child(balloon_band)
-
-	var gondola := MeshInstance3D.new()
-	var gondola_mesh := BoxMesh.new()
-	gondola_mesh.size = Vector3(2.7, 0.72, 1.45)
-	gondola.mesh = gondola_mesh
-	gondola.position = Vector3(0.0, 1.12, 0.0)
-	gondola.material_override = _material(Color(0.39, 0.23, 0.16))
-	ship.add_child(gondola)
-
-	var deck := MeshInstance3D.new()
-	var deck_mesh := BoxMesh.new()
-	deck_mesh.size = Vector3(2.95, 0.15, 1.6)
-	deck.mesh = deck_mesh
-	deck.position = Vector3(0.0, 1.52, 0.0)
-	deck.material_override = _material(Color(0.64, 0.42, 0.23))
-	ship.add_child(deck)
-
-	var cabin := MeshInstance3D.new()
-	var cabin_mesh := BoxMesh.new()
-	cabin_mesh.size = Vector3(1.75, 0.82, 1.1)
-	cabin.mesh = cabin_mesh
-	cabin.position = Vector3(0.0, 2.02, 0.0)
-	cabin.material_override = _material(Color(0.45, 0.30, 0.21))
-	ship.add_child(cabin)
-
-	var window_frame := MeshInstance3D.new()
-	var frame_mesh := BoxMesh.new()
-	frame_mesh.size = Vector3(1.24, 0.32, 0.06)
-	window_frame.mesh = frame_mesh
-	window_frame.position = Vector3(0.0, 2.10, -0.57)
-	window_frame.material_override = _material(Color(0.92, 0.71, 0.34), 0.38)
-	ship.add_child(window_frame)
-
-	var window_glass := MeshInstance3D.new()
-	var glass_mesh := BoxMesh.new()
-	glass_mesh.size = Vector3(0.96, 0.20, 0.035)
-	window_glass.mesh = glass_mesh
-	window_glass.position = Vector3(0.0, 2.10, -0.61)
-	window_glass.material_override = _material(Color(0.24, 0.73, 0.88), 0.22)
-	ship.add_child(window_glass)
-
-	var rope_mesh := CylinderMesh.new()
-	rope_mesh.top_radius = 0.035
-	rope_mesh.bottom_radius = 0.035
-	rope_mesh.height = 2.35
-	rope_mesh.radial_segments = 6
-	for x in [-0.92, 0.92]:
-		for z in [-0.48, 0.48]:
-			var rope := MeshInstance3D.new()
-			rope.mesh = rope_mesh
-			rope.position = Vector3(x, 2.76, z)
-			rope.material_override = _material(Color(0.20, 0.14, 0.12))
-			ship.add_child(rope)
-
-	var tail := MeshInstance3D.new()
-	var tail_mesh := BoxMesh.new()
-	tail_mesh.size = Vector3(0.18, 0.22, 2.2)
-	tail.mesh = tail_mesh
-	tail.position = Vector3(0.0, 1.86, 1.62)
-	tail.material_override = _material(Color(0.57, 0.31, 0.20))
-	ship.add_child(tail)
-
-	var flag_pole := MeshInstance3D.new()
-	var pole_mesh := CylinderMesh.new()
-	pole_mesh.top_radius = 0.035
-	pole_mesh.bottom_radius = 0.035
-	pole_mesh.height = 1.45
-	flag_pole.mesh = pole_mesh
-	flag_pole.position = Vector3(0.0, 2.92, 1.56)
-	flag_pole.material_override = _material(Color(0.77, 0.61, 0.34))
-	ship.add_child(flag_pole)
-
-	var flag := MeshInstance3D.new()
-	var flag_mesh := BoxMesh.new()
-	flag_mesh.size = Vector3(0.82, 0.48, 0.045)
-	flag.mesh = flag_mesh
-	flag.position = Vector3(0.39, 3.28, 1.56)
-	flag.material_override = _material(Color(0.68, 0.20, 0.20))
-	ship.add_child(flag)
-
-	var lantern := OmniLight3D.new()
-	lantern.position = Vector3(0.0, 2.15, -0.78)
-	lantern.light_color = Color(1.0, 0.73, 0.35)
-	lantern.light_energy = 0.7
-	lantern.omni_range = 4.0
-	ship.add_child(lantern)
-
-	var propeller := Node3D.new()
-	propeller.position = Vector3(1.58, 2.05, 0.0)
-	ship.add_child(propeller)
-	var hub := MeshInstance3D.new()
-	var hub_mesh := SphereMesh.new()
-	hub_mesh.radius = 0.22
-	hub.mesh = hub_mesh
-	hub.material_override = _material(Color(0.88, 0.69, 0.36))
-	propeller.add_child(hub)
-	for angle in [0.0, PI * 0.5]:
-		var blade := MeshInstance3D.new()
-		var blade_mesh := BoxMesh.new()
-		blade_mesh.size = Vector3(0.18, 1.7, 0.12)
-		blade.mesh = blade_mesh
-		blade.rotation.z = angle
-		blade.material_override = _material(Color(0.38, 0.26, 0.18))
-		propeller.add_child(blade)
-
-	var ship_label := Label3D.new()
-	ship_label.text = "SKYJAM CREW"
-	ship_label.position = Vector3(0.0, 1.88, -0.75)
-	ship_label.font_size = 30
-	ship_label.pixel_size = 0.003
-	ship_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	ship_label.modulate = Color(1.0, 0.87, 0.55)
-	ship.add_child(ship_label)
-
 func _create_tree(position: Vector3, leaf_color: Color) -> void:
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
