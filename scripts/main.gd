@@ -1769,6 +1769,11 @@ func _cycle_selected_island(direction: int) -> void:
 	var current_index: int = islands.find(_selected_island_id)
 	_selected_island_id = islands[posmod(current_index + direction, islands.size())]
 	ProgressionService.set_selection(_selected_island_id, _selected_role_id)
+	if _world_initialized:
+		_activate_selected_biome()
+		_biome_objective_progress = 0.0
+		_biome_objective_active = false
+		_build_biome_objective()
 	_refresh_flight_deck_panel()
 
 func _cycle_selected_role(direction: int) -> void:
@@ -1789,6 +1794,7 @@ func _launch_from_flight_deck() -> void:
 	_is_weekly_challenge = false
 	_mission_seed = randi_range(1, 2147483646)
 	ProgressionService.set_selection(_selected_island_id, _selected_role_id)
+	_rebuild_biome_content()
 	_flight_deck_panel.visible = false
 	_reset_mission()
 	_start_mission()
@@ -1800,6 +1806,7 @@ func _launch_weekly_challenge() -> void:
 	_selected_island_id = island_ids[posmod(week_index, island_ids.size())]
 	_is_weekly_challenge = true
 	ProgressionService.set_selection(_selected_island_id, _selected_role_id)
+	_rebuild_biome_content()
 	_flight_deck_panel.visible = false
 	_show_toast(("WEEKLY CHALLENGE • SEED %d" % _mission_seed) if _is_english else ("التحدي الأسبوعي • البذرة %d" % _mission_seed))
 	_reset_mission()
