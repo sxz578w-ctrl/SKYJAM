@@ -43,6 +43,8 @@ var _pilot_beacon_node: Node3D
 var _pilot_beacon_position: Vector3 = Vector3.ZERO
 var _pilot_beacon_time_left: float = 0.0
 var _last_run_reward: int = 0
+var _colossus: SkyColossusController
+var _colossus_rewarded: bool = false
 var _mission_elapsed: float = 0.0
 var _mission_finished: bool = false
 var _mission_success: bool = false
@@ -125,6 +127,7 @@ func _ensure_world_initialized() -> void:
 	_build_island()
 	_build_anchors()
 	_build_physics_props()
+	_build_sky_colossus()
 	_build_players_root()
 	_spawn_player(1)
 	for player_value in _players.values():
@@ -135,6 +138,7 @@ func _ensure_world_initialized() -> void:
 func _process(delta: float) -> void:
 	if _game_started and not _mission_finished and not _paused and multiplayer.is_server():
 		_mission_elapsed += delta
+		_update_colossus(delta)
 		if not _combo_sequence.is_empty() and Time.get_ticks_msec() - _combo_last_action_msec > WEATHER_COMBO_WINDOW_MSEC:
 			_combo_sequence.clear()
 			_combo_last_action_msec = 0
@@ -321,6 +325,38 @@ func _create_tree(position: Vector3, leaf_color: Color) -> void:
 	crown_two.position = position + Vector3(0.75, 2.3, 0.1)
 	crown_two.material_override = _material(leaf_color.lightened(0.08))
 	add_child(crown_two)
+
+func _build_sky_colossus() -> void:
+	if is_instance_valid(_colossus):
+		_colossus.queue_free()
+	_colossus = SkyColossusController.new()
+	add_child(_colossus)
+
+func _update_colossus(delta: float) -> void:
+	if _colossus == null or _colossus.defeated:
+		return
+	var previous_phase: String = _colossus.phase
+	if not _colossus.has_started() and _mission_elapsed >= 72.0:
+		_colossus.start_event()
+		_show_toast("تحذير: ظهور العملاق السماوي" if not _is_english else "Warning: Sky Colossus approaching")
+	_colossus.advance(delta)
+	if _colossus.phase != previous_phase:
+		_show_toast(_colossus.status_text(_is_english))
+		if _colossus.phase == "retreated":
+			_storm_pressure = GameRules.normalize_storm(_storm_pressure + 10.0)
+		_publish_game_state()
+	if _colossus.defeated and not _colossus_rewarded:
+		_colossus_rewarded = true
+		_storm_pressure = GameRules.normalize_storm(_storm_pressure - 18.0)
+		_show_toast("تمت هزيمة العملاق السماوي! ضغط العاصفة -18" if not _is_english else "Sky Colossus defeated! Storm pressure -18")
+		_publish_game_state()
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func client_receive_colossus_state(snapshot: Dictionary) -> void:
+	if _colossus == null:
+		return
+	_colossus.apply_network_state(snapshot)
+	_update_hud()
 
 func _build_anchors() -> void:
 	_create_anchor("WIND", "wind", Vector3(-7.2, 0.12, -4.5), Color(0.35, 0.86, 0.98))
@@ -651,25 +687,43 @@ func _server_use_tool(peer_id: int, tool: String) -> void:
 	if conduit_distance <= WEATHER_COMBO_RADIUS:
 		_register_weather_combo(tool)
 	else:
-		var anchor_index: int = _nearest_anchor(player.global_position)
-		if anchor_index >= 0 and player.global_position.distance_to(_anchor_nodes[anchor_index].global_position) <= ANCHOR_USE_RANGE:
-			if _anchor_active[anchor_index]:
-				_show_toast("هذا الجهاز يعمل بالفعل" if not _is_english else "This anchor is already stable")
-			elif _anchor_types[anchor_index] == tool:
-				_anchor_progress[anchor_index] = GameRules.advance_progress(_anchor_progress[anchor_index], 36.0 + ProgressionService.anchor_power_bonus())
-				if _anchor_progress[anchor_index] >= 100.0:
-					_anchor_active[anchor_index] = true
-					_storm_pressure = GameRules.normalize_storm(_storm_pressure - 16.0)
-					_show_toast("تم تثبيت جهاز الطقس!" if not _is_english else "Weather Anchor stabilized!")
+		var handled_by_colossus := false
+		if _colossus != null and _colossus.can_charge_tethers():
+			var tether_index: int = _colossus.nearest_tether(player.global_position)
+			if tether_index >= 0 and player.global_position.distance_to(_colossus.tether_world_position(tether_index)) <= 5.8:
+				handled_by_colossus = true
+				if _colossus.required_tool(tether_index) == tool:
+					var charged: bool = _colossus.charge_tether(tether_index, tool, 48.0)
+					if charged:
+						_show_toast("تم تثبيت وصلة العملاق السماوي" if not _is_english else "Sky Colossus tether stabilized")
 				else:
-					_show_toast("استمر! الجهاز يقترب من الاستقرار" if not _is_english else "Keep going! Anchor is charging")
+					_wrong_tool_uses += 1
+					_storm_pressure = GameRules.normalize_storm(_storm_pressure + 3.0)
+					_show_toast("الأداة لا تطابق وصلة العملاق" if not _is_english else "Wrong tool for this Colossus tether")
+		if not handled_by_colossus:
+			var anchor_index: int = _nearest_anchor(player.global_position)
+			if anchor_index >= 0 and player.global_position.distance_to(_anchor_nodes[anchor_index].global_position) <= ANCHOR_USE_RANGE:
+				if _anchor_active[anchor_index]:
+					_show_toast("هذا الجهاز يعمل بالفعل" if not _is_english else "This anchor is already stable")
+				elif _anchor_types[anchor_index] == tool:
+					_anchor_progress[anchor_index] = GameRules.advance_progress(_anchor_progress[anchor_index], 36.0 + ProgressionService.anchor_power_bonus())
+					if _anchor_progress[anchor_index] >= 100.0:
+						_anchor_active[anchor_index] = true
+						_storm_pressure = GameRules.normalize_storm(_storm_pressure - 16.0)
+						_show_toast("تم تثبيت جهاز الطقس!" if not _is_english else "Weather Anchor stabilized!")
+					else:
+						_show_toast("استمر! الجهاز يقترب من الاستقرار" if not _is_english else "Keep going! Anchor is charging")
+				else:
+					_wrong_tool_uses += 1
+					_storm_pressure = GameRules.normalize_storm(_storm_pressure + 4.0)
+					_show_toast("الأداة غير مناسبة لهذا الجهاز" if not _is_english else "Wrong tool for this anchor")
 			else:
-				_wrong_tool_uses += 1
-				_storm_pressure = GameRules.normalize_storm(_storm_pressure + 4.0)
-				_show_toast("الأداة غير مناسبة لهذا الجهاز" if not _is_english else "Wrong tool for this anchor")
-		else:
-			_apply_tool_to_environment(peer_id, tool, player.global_position)
+				_apply_tool_to_environment(peer_id, tool, player.global_position)
 
+	if _colossus != null and _colossus.defeated and not _colossus_rewarded:
+		_colossus_rewarded = true
+		_storm_pressure = GameRules.normalize_storm(_storm_pressure - 18.0)
+		_show_toast("تمت هزيمة العملاق السماوي! ضغط العاصفة -18" if not _is_english else "Sky Colossus defeated! Storm pressure -18")
 	_publish_game_state()
 	_update_anchor_visuals()
 
@@ -899,20 +953,30 @@ func _server_try_extraction(peer_id: int) -> void:
 	var player: CharacterBody3D = _players.get(peer_id) as CharacterBody3D
 	if player == null:
 		return
+	if GameRules.count_active(_anchor_active) < _anchor_active.size():
+		_show_toast("ثبّت أجهزة الطقس الثلاثة أولاً" if not _is_english else "Stabilize all three anchors first")
+		return
+	if _colossus != null and not _colossus.defeated:
+		if not _colossus.has_started() or _colossus.phase == "retreated":
+			_colossus.start_event()
+			_publish_game_state()
+		_show_toast("العملاق السماوي يحاصر الجزيرة: ثبّت الوصلات الثلاث أولاً" if not _is_english else "The Sky Colossus blocks extraction: stabilize all three tethers")
+		return
+
 	var extraction_point: Vector3 = _pilot_beacon_position if _pilot_beacon_time_left > 0.0 else Vector3(0.0, 0.0, 11.0)
 	var extraction_range: float = 5.2 if _pilot_beacon_time_left > 0.0 else EXIT_RANGE
 	var distance: float = player.global_position.distance_to(extraction_point)
 	if GameRules.can_extract(GameRules.count_active(_anchor_active), _anchor_active.size(), distance, extraction_range):
 		_finish_mission(true)
-	elif GameRules.count_active(_anchor_active) < _anchor_active.size():
-		_show_toast("ثبّت أجهزة الطقس الثلاثة أولاً" if not _is_english else "Stabilize all three anchors first")
 	else:
-		_show_toast("عد إلى منصة السفينة الصفراء" if not _is_english else "Return to the yellow airship pad")
+		_show_toast("عد إلى منصة السفينة أو منارة الطيار" if not _is_english else "Return to the airship pad or Pilot beacon")
 
 func _publish_game_state() -> void:
 	_update_anchor_visuals()
 	if NetworkService.network_enabled and multiplayer.is_server():
-		rpc("client_receive_game_state", _storm_pressure, _anchor_progress, _anchor_active, _mission_elapsed, _weather_event_type, _weather_event_time_left, _next_weather_event_in, _combo_sequence, _rescue_count, _combo_total)
+		rpc("client_receive_game_state", _storm_pressure, _anchor_progress, _anchor_active, _mission_elapsed, _weather_event_type, _weather_event_time_left, _next_event_in, _combo_sequence, _rescue_count, _combo_total)
+		if _colossus != null:
+			rpc("client_receive_colossus_state", _colossus.state_snapshot())
 	_update_hud()
 
 @rpc("authority", "call_remote", "unreliable_ordered")
@@ -969,6 +1033,10 @@ func client_finish_mission(success: bool, elapsed: float, final_storm: float, to
 	_mission_elapsed = elapsed
 	_storm_pressure = final_storm
 	_last_run_reward = ProgressionService.award_mission(success, elapsed, _combo_total, _rescue_count)
+	if success and _colossus_rewarded:
+		ProgressionService.sky_bolts += 60
+		ProgressionService.save_profile()
+		_last_run_reward += 60
 	_profile_runs = ProgressionService.runs
 	_profile_wins = ProgressionService.wins
 	_profile_best_time = ProgressionService.best_time
@@ -1001,6 +1069,9 @@ func _reset_mission() -> void:
 	_combo_last_action_msec = 0
 	_combo_total = 0
 	_rescue_count = 0
+	_colossus_rewarded = false
+	if _colossus != null:
+		_colossus.reset_event()
 	_weather_event_type = ""
 	_weather_event_time_left = 0.0
 	_next_weather_event_in = 28.0
@@ -1892,7 +1963,9 @@ func _update_hud() -> void:
 			_combo_status_label.text = ("%s + %s ready — add the third tool for SUPER COMBO" % [first_name, second_name]) if _is_english else ("%s + %s اكتمل — أضف الأداة الثالثة لتناغم خارق" % [first_name, second_name])
 
 	if is_instance_valid(_event_status_label):
-		if not _weather_event_type.is_empty():
+		if _colossus != null and _colossus.has_started() and not _colossus.defeated:
+			_event_status_label.text = "%s  •  %ds  •  %d/3" % [_colossus.status_text(_is_english), int(ceil(_colossus.phase_time_left)), _colossus.tether_active.count(true)]
+		elif not _weather_event_type.is_empty():
 			var seconds_left: int = int(ceil(_weather_event_time_left))
 			_event_status_label.text = "%s  •  %ds" % [_weather_event_display_name(_weather_event_type), seconds_left]
 		else:
