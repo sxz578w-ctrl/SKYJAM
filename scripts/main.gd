@@ -1539,12 +1539,15 @@ func _build_flight_deck_panel() -> void:
 	var action_row := HBoxContainer.new()
 	action_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	content.add_child(action_row)
-	var launch_button := _make_button("ابدأ الرحلة", Vector2(220, 56))
+	var launch_button := _make_button("ابدأ الرحلة", Vector2(180, 56))
 	launch_button.pressed.connect(_launch_from_flight_deck)
 	action_row.add_child(launch_button)
-	var close_button := _make_button("العودة للقائمة", Vector2(180, 56))
-	close_button.pressed.connect(_close_flight_deck)
-	action_row.add_child(close_button)
+	var explore_button := _make_button("استكشف السفينة", Vector2(170, 56))
+	explore_button.pressed.connect(_explore_airship_hub)
+	action_row.add_child(explore_button)
+	var menu_button := _make_button("القائمة الرئيسية", Vector2(170, 56))
+	menu_button.pressed.connect(_return_to_main_menu)
+	action_row.add_child(menu_button)
 
 	_refresh_flight_deck_panel()
 
@@ -1587,9 +1590,23 @@ func _open_flight_deck(section_id: String = "flight_deck") -> void:
 
 func _close_flight_deck() -> void:
 	_flight_deck_panel.visible = false
-	_paused = true
+	_paused = false
 	if is_instance_valid(_menu_ui):
-		_menu_ui.visible = true
+		_menu_ui.visible = false
+	var player := _players.get(multiplayer.get_unique_id()) as CharacterBody3D
+	if player != null:
+		player.set_physics_process(true)
+
+func _explore_airship_hub() -> void:
+	_flight_deck_panel.visible = false
+	_game_started = false
+	_paused = false
+	if is_instance_valid(_menu_ui):
+		_menu_ui.visible = false
+	var player := _players.get(multiplayer.get_unique_id()) as CharacterBody3D
+	if player != null:
+		player.set_physics_process(true)
+		_show_toast("تجوّل في السفينة واستخدم E عند المحطات" if not _is_english else "Explore the ship and press E at each station")
 
 func _refresh_flight_deck_panel() -> void:
 	if not is_instance_valid(_flight_deck_panel):
