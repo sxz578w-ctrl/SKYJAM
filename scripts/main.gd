@@ -982,7 +982,7 @@ func _report_text(success: bool, elapsed: float, final_storm: float, tool_uses: 
 	var subtitle_en: String = "The island is stable. The crew returned safely." if success else "Storm pressure reached its limit before extraction."
 	var time_text: String = _format_time(elapsed)
 	if _is_english:
-		return "%s\n%s\n\nTime: %s\nStorm pressure: %d%%\nTool uses: %d\nWrong tools: %d\nWeather combos: %d\nCrew rescues: %d\n\nWins: %d / Runs: %d" % [title_en, subtitle_en, time_text, int(final_storm), tool_uses, wrong_uses, _combo_total, _rescue_count, _profile_wins, _profile_runs]
+		return "%s\n%s\n\nTime: %s\nIsland: %s\nCrew role: %s\nStorm pressure: %d%%\nTool uses: %d\nWrong tools: %d\nWeather combos: %d\nCrew rescues: %d\nSky Bolts: +%d\nMission seed: %d\n\nWins: %d / Runs: %d" % [title_en, subtitle_en, time_text, IslandDirector.display_name(_selected_island_id, true), _role_display_name(_selected_role_id, true), int(final_storm), tool_uses, wrong_uses, _combo_total, _rescue_count, _last_run_reward, _mission_seed, _profile_wins, _profile_runs]
 	return "%s\n%s\n\nالوقت: %s\nضغط العاصفة: %d%%\nاستخدام الأدوات: %d\nالأدوات الخاطئة: %d\nتركيبات الطقس: %d\nعمليات إنقاذ الطاقم: %d\nمكافأة Sky Bolts: +%d\nالبذرة: %d\n\nالانتصارات: %d / الجولات: %d" % [title, subtitle, time_text, int(final_storm), tool_uses, wrong_uses, _combo_total, _rescue_count, _last_run_reward, _mission_seed, _profile_wins, _profile_runs]
 
 func _reset_mission() -> void:
@@ -1016,26 +1016,17 @@ func _reset_mission() -> void:
 	_publish_game_state()
 
 func _load_profile() -> void:
-	var config := ConfigFile.new()
-	var result: int = config.load("user://skyjam_profile.cfg")
-	if result != OK:
-		return
-	if int(config.get_value("meta", "schema_version", 1)) > 1:
-		return
-	_profile_runs = int(config.get_value("profile", "runs", 0))
-	_profile_wins = int(config.get_value("profile", "wins", 0))
-	_profile_best_time = float(config.get_value("profile", "best_time", 0.0))
+	_profile_runs = ProgressionService.runs
+	_profile_wins = ProgressionService.wins
+	_profile_best_time = ProgressionService.best_time
+	_selected_island_id = ProgressionService.selected_island_id
+	_selected_role_id = ProgressionService.selected_role_id
 
 func _save_profile() -> void:
-	var config := ConfigFile.new()
-	config.set_value("meta", "schema_version", 1)
-	config.set_value("profile", "runs", _profile_runs)
-	config.set_value("profile", "wins", _profile_wins)
-	config.set_value("profile", "best_time", _profile_best_time)
-	config.set_value("profile", "updated_unix", int(Time.get_unix_time_from_system()))
-	var result: int = config.save("user://skyjam_profile.cfg")
-	if result != OK:
-		push_warning("Could not save local SKYJAM profile.")
+	ProgressionService.runs = _profile_runs
+	ProgressionService.wins = _profile_wins
+	ProgressionService.best_time = _profile_best_time
+	ProgressionService.set_selection(_selected_island_id, _selected_role_id)
 
 func _build_interface() -> void:
 	var canvas := CanvasLayer.new()
@@ -1262,6 +1253,8 @@ func _start_mission() -> void:
 			_menu_ui.call("finish_loading_screen")
 		_world_loading = false
 	elif _paused or _mission_finished:
+		_rebuild_biome_content()
+		_activate_selected_biome()
 		_reset_mission()
 	_game_started = true
 	_paused = false
