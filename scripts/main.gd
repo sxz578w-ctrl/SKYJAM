@@ -1452,9 +1452,14 @@ func _build_flight_deck_panel() -> void:
 	_ui_root.add_child(_flight_deck_panel)
 	_flight_deck_panel.visible = false
 
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_flight_deck_panel.add_child(scroll)
 	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 10)
-	_flight_deck_panel.add_child(content)
+	scroll.add_child(content)
 
 	var title := Label.new()
 	title.text = "FLIGHT DECK  •  سفينة SKYJAM"
