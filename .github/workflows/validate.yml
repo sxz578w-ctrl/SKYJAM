@@ -71,6 +71,9 @@ jobs:
       - name: Verify walkable airship hub integration
         run: godot --headless --path . res://tests/test_airship_hub.tscn --quit-after 300
 
+      - name: Verify procedural audio service
+        run: godot --headless --path . --script res://tests/test_audio_service.gd
+
       - name: Export Windows Desktop build
         run: |
           mkdir -p build
