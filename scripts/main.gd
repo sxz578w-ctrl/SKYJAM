@@ -575,6 +575,9 @@ func _on_peer_connected(peer_id: int) -> void:
 	if NetworkService.network_enabled:
 		rpc("register_remote_player", peer_id)
 		rpc_id(peer_id, "client_receive_mission_setup", _selected_island_id, _mission_seed)
+		for existing_peer in _player_roles.keys():
+			rpc_id(peer_id, "client_receive_player_role", int(existing_peer), str(_player_roles[existing_peer]))
+		rpc_id(peer_id, "client_receive_mission_setup", _selected_island_id, _mission_seed)
 
 func _on_peer_disconnected(peer_id: int) -> void:
 	_remove_player(peer_id)
@@ -1413,7 +1416,16 @@ func _server_receive_crew_role(role_id: String) -> void:
 	if not multiplayer.is_server() or not ROLE_IDS.has(role_id):
 		return
 	var sender_id := multiplayer.get_remote_sender_id()
+	if not _players.has(sender_id):
+		return
 	_player_roles[sender_id] = role_id
+	rpc("client_receive_player_role", sender_id, role_id)
+
+@rpc("authority", "call_remote", "reliable")
+func client_receive_player_role(peer_id: int, role_id: String) -> void:
+	if peer_id <= 0 or not ROLE_IDS.has(role_id):
+		return
+	_player_roles[peer_id] = role_id
 
 func _open_network_from_menu() -> void:
 	if is_instance_valid(_menu_ui):
@@ -1594,7 +1606,8 @@ func _open_flight_deck(section_id: String = "flight_deck") -> void:
 	if is_instance_valid(_airship_hub_root):
 		var local_player := _players.get(multiplayer.get_unique_id()) as CharacterBody3D
 		if local_player != null:
-			if not _hub_spawned:
+			var entered_from_menu: bool = not _hub_spawned or (is_instance_valid(_menu_ui) and _menu_ui.visible)
+			if entered_from_menu:
 				local_player.global_position = _airship_hub_root.to_global(Vector3(0.0, 3.08, 0.0))
 				local_player.velocity = Vector3.ZERO
 				_hub_spawned = true
