@@ -212,7 +212,8 @@ func _build_decks_and_rooms() -> void:
 func _build_propulsion() -> void:
 	for side in [-1.0, 1.0]:
 		var engine := Node3D.new()
-		engine.name = "Side_Engine_%s" % str(side)
+		var engine_side := "Left" if side < 0.0 else "Right"
+		engine.name = "Side_Engine_" + engine_side
 		engine.position = Vector3(side * 3.0, 1.95, 0.0)
 		add_child(engine)
 
