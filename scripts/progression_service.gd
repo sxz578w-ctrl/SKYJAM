@@ -18,6 +18,8 @@ var weekly_challenges_completed: int = 0
 var last_weekly_seed: int = 0
 var selected_island_id: String = "cloudbreak_forest"
 var selected_role_id: String = "navigator"
+var crew_name: String = "Cloud Runners"
+var crew_banner_index: int = 0
 var upgrade_levels: Dictionary = {
 	"tool_power": 0,
 	"storm_shield": 0,
@@ -58,6 +60,12 @@ func load_profile() -> void:
 	last_weekly_seed = maxi(0, int(config.get_value("profile", "last_weekly_seed", 0)))
 	selected_island_id = str(config.get_value("profile", "selected_island_id", "cloudbreak_forest"))
 	selected_role_id = str(config.get_value("profile", "selected_role_id", "navigator"))
+	crew_name = str(config.get_value("profile", "crew_name", "Cloud Runners")).strip_edges()
+	if crew_name.length() < 3:
+		crew_name = "Cloud Runners"
+	if crew_name.length() > 18:
+		crew_name = crew_name.substr(0, 18)
+	crew_banner_index = posmod(int(config.get_value("profile", "crew_banner_index", 0)), 5)
 	if not ["cloudbreak_forest", "sunscar_dunes", "frostbell_reach"].has(selected_island_id):
 		selected_island_id = "cloudbreak_forest"
 	if not ["navigator", "engineer", "rescuer", "pilot"].has(selected_role_id):
@@ -82,6 +90,8 @@ func save_profile() -> bool:
 	config.set_value("profile", "last_weekly_seed", last_weekly_seed)
 	config.set_value("profile", "selected_island_id", selected_island_id)
 	config.set_value("profile", "selected_role_id", selected_role_id)
+	config.set_value("profile", "crew_name", crew_name)
+	config.set_value("profile", "crew_banner_index", crew_banner_index)
 	for upgrade_id in upgrade_levels.keys():
 		config.set_value("upgrades", upgrade_id, int(upgrade_levels[upgrade_id]))
 
@@ -122,6 +132,16 @@ static func cost_for_upgrade(upgrade_id: String, current_level: int) -> int:
 		"tool_power":
 			base_cost = 60
 	return base_cost + maxi(current_level, 0) * 45
+
+func set_crew_identity(name_value: String, banner_value: int) -> bool:
+	var clean_name := name_value.strip_edges()
+	if clean_name.length() < 3:
+		return false
+	if clean_name.length() > 18:
+		clean_name = clean_name.substr(0, 18)
+	crew_name = clean_name
+	crew_banner_index = posmod(banner_value, 5)
+	return save_profile()
 
 func weekly_seed_for_time(unix_time: float) -> int:
 	var week_index := int(floor(maxf(unix_time, 0.0) / 604800.0))
