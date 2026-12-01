@@ -19,7 +19,7 @@ func _run_airship_checks() -> void:
 		"Open_Cutaway_Interior/Flight_Deck_Console",
 		"Open_Cutaway_Interior/Workshop_Bench",
 		"Open_Cutaway_Interior/Chart_Table",
-		"Side_Engine_1.0/Animated_Propeller",
+		"Side_Engine_Right/Animated_Propeller",
 		"Tail_Horizontal_Fin"
 	]
 
@@ -29,7 +29,7 @@ func _run_airship_checks() -> void:
 			quit(1)
 			return
 
-	var rotor := model.get_node("Side_Engine_1.0/Animated_Propeller") as Node3D
+	var rotor := model.get_node("Side_Engine_Right/Animated_Propeller") as Node3D
 	var initial_rotation: float = rotor.rotation.x
 	await create_timer(0.15).timeout
 	if is_equal_approx(initial_rotation, rotor.rotation.x):
