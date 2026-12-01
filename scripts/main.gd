@@ -974,7 +974,7 @@ func _server_try_extraction(peer_id: int) -> void:
 func _publish_game_state() -> void:
 	_update_anchor_visuals()
 	if NetworkService.network_enabled and multiplayer.is_server():
-		rpc("client_receive_game_state", _storm_pressure, _anchor_progress, _anchor_active, _mission_elapsed, _weather_event_type, _weather_event_time_left, _next_event_in, _combo_sequence, _rescue_count, _combo_total)
+		rpc("client_receive_game_state", _storm_pressure, _anchor_progress, _anchor_active, _mission_elapsed, _weather_event_type, _weather_event_time_left, _next_weather_event_in, _combo_sequence, _rescue_count, _combo_total)
 		if _colossus != null:
 			rpc("client_receive_colossus_state", _colossus.state_snapshot())
 	_update_hud()
