@@ -4,6 +4,7 @@ const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const JOYSTICK_SCRIPT: Script = preload("res://scripts/touch_joystick.gd")
 const MENU_UI_SCRIPT: Script = preload("res://scripts/menu_ui.gd")
 const AIRSHIP_MODEL_SCRIPT: Script = preload("res://scripts/airship_model.gd")
+const ROLE_IDS: Array[String] = ["navigator", "engineer", "rescuer", "pilot"]
 const ISLAND_RADIUS: float = 16.0
 const ANCHOR_USE_RANGE: float = 5.2
 const EXIT_RANGE: float = 4.2
@@ -32,6 +33,16 @@ var _anchor_core_meshes: Array[MeshInstance3D] = []
 var _anchor_lights: Array[OmniLight3D] = []
 
 var _storm_pressure: float = 8.0
+var _selected_island_id: String = "cloudbreak_forest"
+var _selected_role_id: String = "navigator"
+var _mission_seed: int = 20261201
+var _player_roles: Dictionary = {}
+var _role_cooldowns: Dictionary = {}
+var _rescue_shields: Dictionary = {}
+var _pilot_beacon_node: Node3D
+var _pilot_beacon_position: Vector3 = Vector3.ZERO
+var _pilot_beacon_time_left: float = 0.0
+var _last_run_reward: int = 0
 var _mission_elapsed: float = 0.0
 var _mission_finished: bool = false
 var _mission_success: bool = false
@@ -92,6 +103,12 @@ var _menu_modal: Control
 var _menu_modal_title: Label
 var _menu_modal_body: Label
 var _pause_overlay: Control
+var _ability_button: Button
+var _flight_deck_panel: PanelContainer
+var _flight_deck_island_label: Label
+var _flight_deck_role_label: Label
+var _flight_deck_stats_label: Label
+var _flight_deck_upgrade_label: Label
 
 func _ready() -> void:
 	_configure_input()
@@ -122,8 +139,13 @@ func _process(delta: float) -> void:
 			_combo_sequence.clear()
 			_combo_last_action_msec = 0
 		_update_dynamic_weather(delta)
-		var storm_rate: float = GameRules.event_storm_rate(STORM_RATE, _weather_event_type)
+		var storm_base: float = STORM_RATE * IslandDirector.storm_multiplier(_selected_island_id) * ProgressionService.storm_rate_multiplier()
+		var storm_rate: float = GameRules.event_storm_rate(storm_base, _weather_event_type)
 		_storm_pressure = GameRules.normalize_storm(_storm_pressure + storm_rate * delta)
+		if _pilot_beacon_time_left > 0.0:
+			_pilot_beacon_time_left = maxf(0.0, _pilot_beacon_time_left - delta)
+			if _pilot_beacon_time_left <= 0.0:
+				_clear_pilot_beacon()
 		_rescue_check_timer += delta
 		if _rescue_check_timer >= 0.25:
 			_rescue_check_timer = 0.0
@@ -236,13 +258,12 @@ func _build_island() -> void:
 	underside.material_override = _material(Color(0.24, 0.28, 0.36))
 	add_child(underside)
 
-	for tree_data in [
-		[Vector3(-11.0, 0.0, -7.0), Color(0.22, 0.54, 0.34)],
-		[Vector3(11.0, 0.0, -8.0), Color(0.29, 0.61, 0.39)],
-		[Vector3(-12.0, 0.0, 5.0), Color(0.26, 0.57, 0.36)],
-		[Vector3(10.5, 0.0, 8.0), Color(0.32, 0.58, 0.34)]
-	]:
-		_create_tree(tree_data[0], tree_data[1])
+	for index in range(3):
+		var island_id: String = IslandDirector.island_names()[index]
+		IslandDirector.build_biome(self, island_id, _mission_seed + index * 7919)
+		var biome_root := get_node_or_null("Biome_" + island_id) as Node3D
+		if biome_root != null:
+			biome_root.visible = island_id == _selected_island_id
 
 	var exit_pad := MeshInstance3D.new()
 	var exit_mesh := CylinderMesh.new()
@@ -469,6 +490,7 @@ func _spawn_player(peer_id: int) -> void:
 	var color: Color = PLAYER_COLORS[(peer_id - 1) % PLAYER_COLORS.size()]
 	player.call("set_body_color", color)
 	_players[peer_id] = player
+	_player_roles[peer_id] = _selected_role_id if peer_id == 1 else ROLE_IDS[(peer_id - 1) % ROLE_IDS.size()]
 
 func _spawn_position(peer_id: int) -> Vector3:
 	var offsets: Array[Vector3] = [
@@ -630,7 +652,7 @@ func _server_use_tool(peer_id: int, tool: String) -> void:
 			if _anchor_active[anchor_index]:
 				_show_toast("هذا الجهاز يعمل بالفعل" if not _is_english else "This anchor is already stable")
 			elif _anchor_types[anchor_index] == tool:
-				_anchor_progress[anchor_index] = GameRules.advance_progress(_anchor_progress[anchor_index], 36.0)
+				_anchor_progress[anchor_index] = GameRules.advance_progress(_anchor_progress[anchor_index], 36.0 + ProgressionService.anchor_power_bonus())
 				if _anchor_progress[anchor_index] >= 100.0:
 					_anchor_active[anchor_index] = true
 					_storm_pressure = GameRules.normalize_storm(_storm_pressure - 16.0)
@@ -805,7 +827,11 @@ func _check_for_fallen_players() -> void:
 func _rescue_player(peer_id: int) -> void:
 	var destination: Vector3 = _spawn_position(peer_id)
 	_rescue_count += 1
-	_storm_pressure = GameRules.normalize_storm(_storm_pressure + 6.0)
+	var penalty: float = maxf(0.0, 6.0 - ProgressionService.rescue_pressure_reduction())
+	if int(_rescue_shields.get(peer_id, 0)) > 0:
+		_rescue_shields[peer_id] = int(_rescue_shields[peer_id]) - 1
+		penalty = 0.0
+	_storm_pressure = GameRules.normalize_storm(_storm_pressure + penalty)
 	if NetworkService.network_enabled:
 		rpc("client_rescue_player", peer_id, destination, _storm_pressure, _rescue_count)
 	else:
@@ -869,8 +895,10 @@ func _server_try_extraction(peer_id: int) -> void:
 	var player: CharacterBody3D = _players.get(peer_id) as CharacterBody3D
 	if player == null:
 		return
-	var distance: float = player.global_position.distance_to(Vector3(0.0, 0.0, 11.0))
-	if GameRules.can_extract(GameRules.count_active(_anchor_active), _anchor_active.size(), distance, EXIT_RANGE):
+	var extraction_point: Vector3 = _pilot_beacon_position if _pilot_beacon_time_left > 0.0 else Vector3(0.0, 0.0, 11.0)
+	var extraction_range: float = 5.2 if _pilot_beacon_time_left > 0.0 else EXIT_RANGE
+	var distance: float = player.global_position.distance_to(extraction_point)
+	if GameRules.can_extract(GameRules.count_active(_anchor_active), _anchor_active.size(), distance, extraction_range):
 		_finish_mission(true)
 	elif GameRules.count_active(_anchor_active) < _anchor_active.size():
 		_show_toast("ثبّت أجهزة الطقس الثلاثة أولاً" if not _is_english else "Stabilize all three anchors first")
@@ -936,11 +964,10 @@ func client_finish_mission(success: bool, elapsed: float, final_storm: float, to
 	_mission_success = success
 	_mission_elapsed = elapsed
 	_storm_pressure = final_storm
-	_profile_runs += 1
-	if success:
-		_profile_wins += 1
-		if _profile_best_time <= 0.0 or elapsed < _profile_best_time:
-			_profile_best_time = elapsed
+	_last_run_reward = ProgressionService.award_mission(success, elapsed, _combo_total, _rescue_count)
+	_profile_runs = ProgressionService.runs
+	_profile_wins = ProgressionService.wins
+	_profile_best_time = ProgressionService.best_time
 	_save_profile()
 	_report_label.text = _report_text(success, elapsed, final_storm, tool_uses, wrong_uses)
 	_report_panel.visible = true
@@ -956,7 +983,7 @@ func _report_text(success: bool, elapsed: float, final_storm: float, tool_uses: 
 	var time_text: String = _format_time(elapsed)
 	if _is_english:
 		return "%s\n%s\n\nTime: %s\nStorm pressure: %d%%\nTool uses: %d\nWrong tools: %d\nWeather combos: %d\nCrew rescues: %d\n\nWins: %d / Runs: %d" % [title_en, subtitle_en, time_text, int(final_storm), tool_uses, wrong_uses, _combo_total, _rescue_count, _profile_wins, _profile_runs]
-	return "%s\n%s\n\nالوقت: %s\nضغط العاصفة: %d%%\nاستخدام الأدوات: %d\nالأدوات الخاطئة: %d\nتركيبات الطقس: %d\nعمليات إنقاذ الطاقم: %d\n\nالانتصارات: %d / الجولات: %d" % [title, subtitle, time_text, int(final_storm), tool_uses, wrong_uses, _combo_total, _rescue_count, _profile_wins, _profile_runs]
+	return "%s\n%s\n\nالوقت: %s\nضغط العاصفة: %d%%\nاستخدام الأدوات: %d\nالأدوات الخاطئة: %d\nتركيبات الطقس: %d\nعمليات إنقاذ الطاقم: %d\nمكافأة Sky Bolts: +%d\nالبذرة: %d\n\nالانتصارات: %d / الجولات: %d" % [title, subtitle, time_text, int(final_storm), tool_uses, wrong_uses, _combo_total, _rescue_count, _last_run_reward, _mission_seed, _profile_wins, _profile_runs]
 
 func _reset_mission() -> void:
 	_game_started = true
@@ -1116,6 +1143,9 @@ func _build_interface() -> void:
 	tool_grid.add_child(jump_button)
 	_use_button.pressed.connect(_on_use_pressed)
 	tool_grid.add_child(_use_button)
+	_ability_button = _make_button("قدرة التخصص", Vector2(190, 52))
+	_ability_button.pressed.connect(_on_role_ability_pressed)
+	tool_grid.add_child(_ability_button)
 
 	_toast_label = Label.new()
 	_toast_label.anchor_left = 0.5
@@ -1158,6 +1188,7 @@ func _build_interface() -> void:
 	_build_network_panel()
 	_build_report_panel()
 	_build_menu_and_loading()
+	_build_flight_deck_panel()
 	_build_pause_overlay()
 	_hud_panel.visible = false
 	_gameplay_panel.visible = false
@@ -1172,7 +1203,7 @@ func _build_menu_and_loading() -> void:
 	_menu_ui = MENU_UI_SCRIPT.new() as Control
 	_menu_ui.name = "SKYJAMMenuUI"
 	_ui_root.add_child(_menu_ui)
-	_menu_ui.connect("start_requested", Callable(self, "_start_mission"))
+	_menu_ui.connect("start_requested", Callable(self, "_open_flight_deck"))
 	_menu_ui.connect("multiplayer_requested", Callable(self, "_open_network_from_menu"))
 	_menu_ui.connect("language_changed", Callable(self, "_on_menu_language_changed"))
 	_menu_ui.connect("appearance_changed", Callable(self, "_on_menu_theme_changed"))
@@ -1287,6 +1318,8 @@ func _return_to_main_menu() -> void:
 	_event_status_label.visible = false
 	if is_instance_valid(_menu_ui):
 		_menu_ui.visible = true
+	if is_instance_valid(_flight_deck_panel):
+		_flight_deck_panel.visible = false
 
 func _build_network_panel() -> void:
 	_network_panel = PanelContainer.new()
@@ -1365,6 +1398,9 @@ func _build_report_panel() -> void:
 	var restart_button := _make_button("جولة جديدة", Vector2(220, 54))
 	restart_button.pressed.connect(_request_restart)
 	content.add_child(restart_button)
+	var hub_button := _make_button("العودة إلى سفينة الطاقم", Vector2(260, 50))
+	hub_button.pressed.connect(_return_to_main_menu)
+	content.add_child(hub_button)
 
 func _make_button(text_value: String, minimum_size: Vector2) -> Button:
 	var button := Button.new()
@@ -1489,6 +1525,8 @@ func _refresh_interface() -> void:
 	_theme_button.text = "☾" if _light_theme else "☼"
 	_pause_button.text = ("Resume" if _paused else "Pause") if _is_english else ("متابعة" if _paused else "إيقاف")
 	_use_button.text = "USE  [E]" if _is_english else "استخدم  [E]"
+	if is_instance_valid(_ability_button):
+		_ability_button.text = _role_ability_name(_selected_role_id)
 	_tool_buttons["wind"].text = "WIND  [1]" if _is_english else "ريح  [1]"
 	_tool_buttons["rain"].text = "RAIN  [2]" if _is_english else "مطر  [2]"
 	_tool_buttons["lightning"].text = "BOLT  [3]" if _is_english else "برق  [3]"
