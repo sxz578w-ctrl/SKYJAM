@@ -49,6 +49,9 @@ var _airship_hub_root: Node3D
 var _hub_spawned: bool = false
 var _colossus: SkyColossusController
 var _colossus_rewarded: bool = false
+var _biome_objective_node: Node3D
+var _biome_objective_progress: float = 0.0
+var _biome_objective_active: bool = false
 var _is_weekly_challenge: bool = false
 var _mission_elapsed: float = 0.0
 var _mission_finished: bool = false
@@ -137,6 +140,7 @@ func _ensure_world_initialized() -> void:
 	_build_anchors()
 	_build_physics_props()
 	_build_sky_colossus()
+	_build_biome_objective()
 	_build_players_root()
 	_spawn_player(1)
 	for player_value in _players.values():
@@ -336,6 +340,77 @@ func _create_tree(position: Vector3, leaf_color: Color) -> void:
 	crown_two.position = position + Vector3(0.75, 2.3, 0.1)
 	crown_two.material_override = _material(leaf_color.lightened(0.08))
 	add_child(crown_two)
+
+
+func _build_biome_objective() -> void:
+	if is_instance_valid(_biome_objective_node):
+		_biome_objective_node.queue_free()
+	_biome_objective_node = Node3D.new()
+	_biome_objective_node.name = "BiomeMissionObjective"
+	_biome_objective_node.position = IslandDirector.objective_position(_selected_island_id)
+	add_child(_biome_objective_node)
+
+	var base := MeshInstance3D.new()
+	base.name = "ObjectiveBase"
+	var base_mesh := CylinderMesh.new()
+	base_mesh.top_radius = 0.86
+	base_mesh.bottom_radius = 1.05
+	base_mesh.height = 0.38
+	base.mesh = base_mesh
+	base.position.y = 0.24
+	base.material_override = _material(Color(0.19, 0.27, 0.36), 0.66)
+	_biome_objective_node.add_child(base)
+
+	var ring := MeshInstance3D.new()
+	ring.name = "ObjectiveRing"
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.62
+	ring_mesh.outer_radius = 0.76
+	ring.mesh = ring_mesh
+	ring.position.y = 0.55
+	ring.material_override = _material(Color(0.40, 0.83, 0.98), 0.38)
+	_biome_objective_node.add_child(ring)
+
+	var core := MeshInstance3D.new()
+	core.name = "ObjectiveCore"
+	var core_mesh := SphereMesh.new()
+	core_mesh.radius = 0.43
+	core_mesh.height = 0.86
+	core.mesh = core_mesh
+	core.position.y = 1.12
+	core.material_override = _material(Color(0.34, 0.83, 0.97), 0.24)
+	_biome_objective_node.add_child(core)
+
+	var light := OmniLight3D.new()
+	light.position.y = 1.1
+	light.light_color = Color(0.32, 0.82, 1.0)
+	light.light_energy = 1.05
+	light.omni_range = 5.2
+	_biome_objective_node.add_child(light)
+
+	var marker := Label3D.new()
+	marker.text = IslandDirector.objective_name(_selected_island_id, _is_english)
+	marker.position.y = 2.15
+	marker.font_size = 31
+	marker.pixel_size = 0.004
+	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	marker.modulate = Color(0.94, 0.98, 1.0)
+	_biome_objective_node.add_child(marker)
+	_update_biome_objective_visuals()
+
+func _update_biome_objective_visuals() -> void:
+	if not is_instance_valid(_biome_objective_node):
+		return
+	var core := _biome_objective_node.get_node_or_null("ObjectiveCore") as MeshInstance3D
+	if core != null:
+		core.material_override = _material(Color(0.30, 0.88, 0.55) if _biome_objective_active else Color(0.34, 0.83, 0.97), 0.25)
+
+@rpc("authority", "call_remote", "reliable")
+func client_receive_biome_objective(progress: float, active: bool) -> void:
+	_biome_objective_progress = clampf(progress, 0.0, 100.0)
+	_biome_objective_active = active
+	_update_biome_objective_visuals()
+	_update_hud()
 
 func _build_sky_colossus() -> void:
 	if is_instance_valid(_colossus):
@@ -714,7 +789,26 @@ func _server_use_tool(peer_id: int, tool: String) -> void:
 					_wrong_tool_uses += 1
 					_storm_pressure = GameRules.normalize_storm(_storm_pressure + 3.0)
 					_show_toast("الأداة لا تطابق وصلة العملاق" if not _is_english else "Wrong tool for this Colossus tether")
-		if not handled_by_colossus:
+		var handled_by_biome_objective := false
+		if not handled_by_colossus and not _biome_objective_active and is_instance_valid(_biome_objective_node):
+			var objective_distance: float = player.global_position.distance_to(_biome_objective_node.global_position)
+			if objective_distance <= 5.8:
+				handled_by_biome_objective = true
+				var objective_tool: String = IslandDirector.objective_tool(_selected_island_id)
+				if tool == objective_tool:
+					_biome_objective_progress = GameRules.advance_progress(_biome_objective_progress, 40.0 + ProgressionService.anchor_power_bonus() * 0.5)
+					if _biome_objective_progress >= 100.0:
+						_biome_objective_active = true
+						_storm_pressure = GameRules.normalize_storm(_storm_pressure - 12.0)
+						_show_toast("تم تفعيل هدف الجزيرة الخاص!" if not _is_english else "Island signature objective activated!")
+					else:
+						_show_toast("استمر في تشغيل آلية الجزيرة" if not _is_english else "Keep powering the island mechanism")
+					_update_biome_objective_visuals()
+				else:
+					_wrong_tool_uses += 1
+					_storm_pressure = GameRules.normalize_storm(_storm_pressure + 3.0)
+					_show_toast(("الأداة المطلوبة: " + _tool_display_name(objective_tool)) if not _is_english else ("Required tool: " + objective_tool.to_upper()))
+		if not handled_by_colossus and not handled_by_biome_objective:
 			var anchor_index: int = _nearest_anchor(player.global_position)
 			if anchor_index >= 0 and player.global_position.distance_to(_anchor_nodes[anchor_index].global_position) <= ANCHOR_USE_RANGE:
 				if _anchor_active[anchor_index]:
@@ -970,6 +1064,9 @@ func _server_try_extraction(peer_id: int) -> void:
 	if GameRules.count_active(_anchor_active) < _anchor_active.size():
 		_show_toast("ثبّت أجهزة الطقس الثلاثة أولاً" if not _is_english else "Stabilize all three anchors first")
 		return
+	if not _biome_objective_active:
+		_show_toast(("أكمل هدف الجزيرة: " + IslandDirector.objective_name(_selected_island_id, _is_english)) if not _is_english else ("Complete the island objective: " + IslandDirector.objective_name(_selected_island_id, true)))
+		return
 	if _colossus != null and not _colossus.defeated:
 		if not _colossus.has_started() or _colossus.phase == "retreated":
 			_colossus.start_event()
@@ -991,6 +1088,7 @@ func _publish_game_state() -> void:
 		rpc("client_receive_game_state", _storm_pressure, _anchor_progress, _anchor_active, _mission_elapsed, _weather_event_type, _weather_event_time_left, _next_weather_event_in, _combo_sequence, _rescue_count, _combo_total)
 		if _colossus != null:
 			rpc("client_receive_colossus_state", _colossus.state_snapshot())
+		rpc("client_receive_biome_objective", _biome_objective_progress, _biome_objective_active)
 	_update_hud()
 
 @rpc("authority", "call_remote", "unreliable_ordered")
@@ -1105,6 +1203,9 @@ func _reset_mission() -> void:
 	_combo_total = 0
 	_rescue_count = 0
 	_colossus_rewarded = false
+	_biome_objective_progress = 0.0
+	_biome_objective_active = false
+	_update_biome_objective_visuals()
 	if _colossus != null:
 		_colossus.reset_event()
 	_weather_event_type = ""
@@ -1714,6 +1815,7 @@ func _rebuild_biome_content() -> void:
 		var island_id: String = IslandDirector.island_names()[index]
 		IslandDirector.build_biome(self, island_id, _mission_seed + index * 7919)
 	_activate_selected_biome()
+	_build_biome_objective()
 
 func _activate_selected_biome() -> void:
 	for island_id in IslandDirector.island_names():
