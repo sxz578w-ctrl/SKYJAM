@@ -44,6 +44,7 @@ var _pilot_beacon_position: Vector3 = Vector3.ZERO
 var _pilot_beacon_time_left: float = 0.0
 var _last_run_reward: int = 0
 var _airship_hub_root: Node3D
+var _hub_spawned: bool = false
 var _colossus: SkyColossusController
 var _colossus_rewarded: bool = false
 var _is_weekly_challenge: bool = false
@@ -1568,8 +1569,10 @@ func _open_flight_deck(section_id: String = "flight_deck") -> void:
 	if is_instance_valid(_airship_hub_root):
 		var local_player := _players.get(multiplayer.get_unique_id()) as CharacterBody3D
 		if local_player != null:
-			local_player.global_position = _airship_hub_root.to_global(Vector3(0.0, 3.08, 0.0))
-			local_player.velocity = Vector3.ZERO
+			if not _hub_spawned:
+				local_player.global_position = _airship_hub_root.to_global(Vector3(0.0, 3.08, 0.0))
+				local_player.velocity = Vector3.ZERO
+				_hub_spawned = true
 			local_player.set_physics_process(false)
 	_game_started = false
 	_paused = true
