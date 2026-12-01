@@ -11,6 +11,8 @@ var level: int = 1
 var runs: int = 0
 var wins: int = 0
 var best_time: float = 0.0
+var selected_island_id: String = "cloudbreak_forest"
+var selected_role_id: String = "navigator"
 var upgrade_levels: Dictionary = {
 	"tool_power": 0,
 	"storm_shield": 0,
@@ -44,6 +46,12 @@ func load_profile() -> void:
 	runs = maxi(0, int(config.get_value("profile", "runs", 0)))
 	wins = clampi(int(config.get_value("profile", "wins", 0)), 0, runs)
 	best_time = maxf(0.0, float(config.get_value("profile", "best_time", 0.0)))
+	selected_island_id = str(config.get_value("profile", "selected_island_id", "cloudbreak_forest"))
+	selected_role_id = str(config.get_value("profile", "selected_role_id", "navigator"))
+	if not ["cloudbreak_forest", "sunscar_dunes", "frostbell_reach"].has(selected_island_id):
+		selected_island_id = "cloudbreak_forest"
+	if not ["navigator", "engineer", "rescuer", "pilot"].has(selected_role_id):
+		selected_role_id = "navigator"
 	for upgrade_id in upgrade_levels.keys():
 		upgrade_levels[upgrade_id] = clampi(int(config.get_value("upgrades", upgrade_id, 0)), 0, 5)
 
@@ -57,6 +65,8 @@ func save_profile() -> bool:
 	config.set_value("profile", "runs", runs)
 	config.set_value("profile", "wins", wins)
 	config.set_value("profile", "best_time", best_time)
+	config.set_value("profile", "selected_island_id", selected_island_id)
+	config.set_value("profile", "selected_role_id", selected_role_id)
 	for upgrade_id in upgrade_levels.keys():
 		config.set_value("upgrades", upgrade_id, int(upgrade_levels[upgrade_id]))
 
@@ -97,6 +107,13 @@ static func cost_for_upgrade(upgrade_id: String, current_level: int) -> int:
 		"tool_power":
 			base_cost = 60
 	return base_cost + maxi(current_level, 0) * 45
+
+func set_selection(island_id: String, role_id: String) -> void:
+	if ["cloudbreak_forest", "sunscar_dunes", "frostbell_reach"].has(island_id):
+		selected_island_id = island_id
+	if ["navigator", "engineer", "rescuer", "pilot"].has(role_id):
+		selected_role_id = role_id
+	save_profile()
 
 func award_mission(success: bool, elapsed: float, combo_count: int, rescue_count: int) -> int:
 	var reward := reward_for_run(success, combo_count, rescue_count)
