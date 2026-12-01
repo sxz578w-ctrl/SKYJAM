@@ -11,6 +11,12 @@ func _run_content_tests() -> void:
 	assert(island_ids.has("cloudbreak_forest"), "Cloudbreak Forest must be available.")
 	assert(island_ids.has("sunscar_dunes"), "Sunscar Dunes must be available.")
 	assert(island_ids.has("frostbell_reach"), "Frostbell Reach must be available.")
+	assert(IslandDirector.objective_tool("cloudbreak_forest") == "wind", "Forest objective must require Wind.")
+	assert(IslandDirector.objective_tool("sunscar_dunes") == "rain", "Desert objective must require Rain.")
+	assert(IslandDirector.objective_tool("frostbell_reach") == "lightning", "Frost objective must require Lightning.")
+	assert(IslandDirector.objective_name("cloudbreak_forest", true) == "Cloudbreak Turbine", "Forest objective name must be stable.")
+	assert(IslandDirector.objective_description("sunscar_dunes", true).contains("Rain"), "Desert objective instructions must identify the required tool.")
+
 
 	var world_root := Node3D.new()
 	world_root.name = "BiomeTestRoot"
