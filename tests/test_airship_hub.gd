@@ -17,6 +17,7 @@ func _run_hub_test() -> void:
 	var ship := game.get("_airship_hub_root") as Node3D
 	var flight_panel := game.get("_flight_deck_panel") as Control
 	assert(is_instance_valid(ship), "The main airship must exist in the hub.")
+	assert(absf(ship.scale.x - 1.32) < 0.001, "Airship scale must match the approved reference dimensions.")
 	assert(is_instance_valid(flight_panel) and flight_panel.visible, "Flight Deck planning panel must open.")
 	assert(ship.get_node_or_null("AirshipWalkableDeck/DeckFloorCollision") != null, "The ship must have a walkable deck collision.")
 	assert(ship.get_node_or_null("AirshipWalkableDeck/BoardingRampCollision") != null, "The ship must have a boarding ramp collision.")
