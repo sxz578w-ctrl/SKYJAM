@@ -13,6 +13,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 [autoload]
 NetworkService="*res://scripts/network_service.gd"
 ProgressionService="*res://scripts/progression_service.gd"
+AudioService="*res://scripts/audio_service.gd"
 
 [display]
 window/size/viewport_width=1280
