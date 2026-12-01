@@ -1586,6 +1586,7 @@ func _return_to_main_menu() -> void:
 	_event_status_label.visible = false
 	if is_instance_valid(_menu_ui):
 		_menu_ui.visible = true
+		_menu_ui.call("_refresh_progression_summary")
 	if is_instance_valid(_flight_deck_panel):
 		_flight_deck_panel.visible = false
 
