@@ -34,6 +34,7 @@ func _build_airship() -> void:
 	name = "SKYJAM_Final_Airship"
 	_build_envelope()
 	_build_frame_and_gondola()
+	_build_walkable_collision()
 	_build_decks_and_rooms()
 	_build_propulsion()
 	_build_tail_and_fins()
@@ -169,6 +170,32 @@ func _build_frame_and_gondola() -> void:
 			var porthole := _torus(frame, "Brass_Porthole", 0.22, 0.31, Vector3(side * 2.27, 1.86, z_pos), Vector3.ONE, _material(BRIGHT_GOLD, 0.8, 0.25), Vector3(0.0, 0.0, PI * 0.5))
 			porthole.scale = Vector3(1.0, 1.0, 1.0)
 			_cylinder(frame, "Blue_Porthole_Glass", 0.235, 0.055, Vector3(side * 2.27, 1.86, z_pos), _material(GLASS, 0.28, 0.24), 20, Vector3(0.0, 0.0, PI * 0.5))
+
+func _build_walkable_collision() -> void:
+	var collision_body := StaticBody3D.new()
+	collision_body.name = "AirshipWalkableDeck"
+	add_child(collision_body)
+
+	var deck_shape := CollisionShape3D.new()
+	deck_shape.name = "DeckFloorCollision"
+	var deck_box := BoxShape3D.new()
+	deck_box.size = Vector3(4.08, 0.18, 12.7)
+	deck_shape.shape = deck_box
+	deck_shape.position = Vector3(0.0, 2.10, 0.0)
+	collision_body.add_child(deck_shape)
+
+	var ramp_shape := CollisionShape3D.new()
+	ramp_shape.name = "BoardingRampCollision"
+	var ramp_box := BoxShape3D.new()
+	ramp_box.size = Vector3(1.85, 0.22, 5.55)
+	ramp_shape.shape = ramp_box
+	ramp_shape.position = Vector3(0.0, 1.12, -8.55)
+	ramp_shape.rotation.x = -0.34
+	collision_body.add_child(ramp_shape)
+
+	_box(self, "Boarding_Ramp_Wood", Vector3(1.92, 0.16, 5.55), Vector3(0.0, 1.13, -8.55), _material(LIGHT_WOOD, 0.08, 0.68), Vector3(-0.34, 0.0, 0.0))
+	for side in [-1.0, 1.0]:
+		_box(self, "Boarding_Ramp_Rail", Vector3(0.10, 0.58, 5.45), Vector3(side * 0.94, 1.38, -8.55), _material(BRIGHT_GOLD, 0.62, 0.34), Vector3(-0.34, 0.0, 0.0))
 
 func _build_decks_and_rooms() -> void:
 	var rooms := Node3D.new()
