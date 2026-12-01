@@ -422,7 +422,7 @@ func _update_biome_objective_visuals() -> void:
 	if core != null:
 		core.material_override = _material(Color(0.30, 0.88, 0.55) if _biome_objective_active else Color(0.34, 0.83, 0.97), 0.25)
 
-@rpc("authority", "call_remote", "reliable")
+@rpc("authority", "call_remote", "unreliable_ordered")
 func client_receive_biome_objective(progress: float, active: bool) -> void:
 	_biome_objective_progress = clampf(progress, 0.0, 100.0)
 	_biome_objective_active = active
