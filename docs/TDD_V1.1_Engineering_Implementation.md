@@ -232,3 +232,37 @@
 - Godot 4.7 — High-level Multiplayer: https://docs.godotengine.org/en/4.7/tutorials/networking/high_level_multiplayer.html
 - Godot 4.7 — CharacterBody3D: https://docs.godotengine.org/en/4.7/classes/class_characterbody3d.html
 - Steamworks — Matchmaking & Lobbies: https://partner.steamgames.com/doc/features/multiplayer/matchmaking
+
+
+## Implementation Snapshot — V0.3.0 QA Branch
+
+The current code maps parts of the target architecture as follows:
+
+| Implemented code | Responsibility |
+|---|---|
+| scripts/main.gd | Current mission orchestration, Flight Deck and hub UI, weather tools, objective/extraction flow, host-side state and report |
+| scripts/content/island_director.gd | Three deterministic biome set-dressing builders and per-biome objective definitions |
+| scripts/sky_colossus_controller.gd | Four-phase Colossus state machine, three tool tethers and serializable state snapshot |
+| scripts/progression_service.gd | Local versioned profile, backups, rewards, XP, currency, upgrades, crew identity and weekly seeds |
+| scripts/airship_model.gd | Procedural airship geometry, walkable deck/ramp collision and animated propulsion |
+| scripts/audio_service.gd | Offline procedural WAV generation and bounded audio player pool |
+| scripts/network_service.gd | ENet LAN QA transport |
+| tests/ | Rules, startup UI, airship, biome/progression, boss, hub and audio test coverage |
+
+### Current mission objective sequence
+
+1. Select one biome and crew role from the Flight Deck.
+2. Stabilize the three matching Weather Anchors.
+3. Activate the biome-specific objective using its required weather tool.
+4. Defeat the Sky Colossus by stabilizing Wind, Rain and Lightning tethers when the encounter is active.
+5. Extract at the island pad or an active Pilot beacon.
+6. Award local mission rewards, update progression and save the Incident Report.
+
+### Explicit production gaps
+
+- The airship is procedural runtime geometry. The owner-approved reference image is documented, but a final exported GLB/FBX with authored UVs, PBR textures, LODs and optimized collision has not been integrated.
+- The ship deck is walkable and station interactions exist; the complete interior is not yet a set of separately partitioned, fully authored rooms.
+- ENet remains trusted-LAN QA only. Steamworks identity/lobby/invite and Steam Networking transport are not implemented.
+- Host-authoritative physics reconciliation, adversarial RPC validation, rate limits, packet loss/jitter testing and 1–4 player soak are not production-certified.
+- Audio effects are procedurally generated SFX; final soundtrack, voice, authored sound design and accessibility mix review remain.
+- Physical Android/Windows profiling, thermal testing, localization and release certification remain gates.
