@@ -43,6 +43,7 @@ var _pilot_beacon_node: Node3D
 var _pilot_beacon_position: Vector3 = Vector3.ZERO
 var _pilot_beacon_time_left: float = 0.0
 var _last_run_reward: int = 0
+var _airship_hub_root: Node3D
 var _colossus: SkyColossusController
 var _colossus_rewarded: bool = false
 var _is_weekly_challenge: bool = false
@@ -298,9 +299,10 @@ func _create_airship() -> void:
 	var ship := Node3D.new()
 	ship.name = "SKYJAM_Final_Airship"
 	ship.set_script(AIRSHIP_MODEL_SCRIPT)
-	ship.position = Vector3(5.2, 0.0, 13.7)
+	ship.position = Vector3(5.2, 0.0, 7.5)
 	ship.rotation_degrees.y = -24.0
 	add_child(ship)
+	_airship_hub_root = ship
 func _create_tree(position: Vector3, leaf_color: Color) -> void:
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
@@ -1546,15 +1548,46 @@ func _build_flight_deck_panel() -> void:
 
 	_refresh_flight_deck_panel()
 
-func _open_flight_deck() -> void:
+func _open_flight_deck(section_id: String = "flight_deck") -> void:
+	if _world_loading:
+		return
+	if not _world_initialized:
+		_world_loading = true
+		if is_instance_valid(_menu_ui):
+			_menu_ui.call("show_loading_screen", "جاري تجهيز سفينة الطاقم")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_ensure_world_initialized()
+		await get_tree().process_frame
+		if is_instance_valid(_menu_ui):
+			_menu_ui.call("finish_loading_screen")
+		_world_loading = false
+	if is_instance_valid(_airship_hub_root):
+		var local_player := _players.get(multiplayer.get_unique_id()) as CharacterBody3D
+		if local_player != null:
+			local_player.global_position = _airship_hub_root.to_global(Vector3(0.0, 3.08, 0.0))
+			local_player.velocity = Vector3.ZERO
+			local_player.set_physics_process(false)
+	_game_started = false
+	_paused = true
 	if is_instance_valid(_menu_ui):
 		_menu_ui.visible = false
 	_network_panel.visible = false
 	_flight_deck_panel.visible = true
 	_refresh_flight_deck_panel()
+	match section_id:
+		"workshop":
+			_show_toast("الورشة: اختر ترقية من قائمة السفينة")
+		"crew":
+			_show_toast("مقصورة الطاقم: اختر تخصص الرحلة")
+		"chart":
+			_show_toast("غرفة الخرائط: سجل الرحلات والبذور والنتائج في لوحة السفينة")
+		"trophies":
+			_show_toast("قاعة الكؤوس: إنجازات الطاقم محفوظة في الملف الشخصي")
 
 func _close_flight_deck() -> void:
 	_flight_deck_panel.visible = false
+	_paused = true
 	if is_instance_valid(_menu_ui):
 		_menu_ui.visible = true
 
@@ -1594,6 +1627,7 @@ func _launch_from_flight_deck() -> void:
 	_mission_seed = randi_range(1, 2147483646)
 	ProgressionService.set_selection(_selected_island_id, _selected_role_id)
 	_flight_deck_panel.visible = false
+	_reset_mission()
 	_start_mission()
 
 func _launch_weekly_challenge() -> void:
@@ -1605,6 +1639,7 @@ func _launch_weekly_challenge() -> void:
 	ProgressionService.set_selection(_selected_island_id, _selected_role_id)
 	_flight_deck_panel.visible = false
 	_show_toast(("WEEKLY CHALLENGE • SEED %d" % _mission_seed) if _is_english else ("التحدي الأسبوعي • البذرة %d" % _mission_seed))
+	_reset_mission()
 	_start_mission()
 
 func _rebuild_biome_content() -> void:
@@ -1913,11 +1948,38 @@ func _on_use_pressed() -> void:
 	var player: CharacterBody3D = _players.get(multiplayer.get_unique_id()) as CharacterBody3D
 	if player == null:
 		return
+	if not _game_started:
+		_interact_with_airship_hub(player)
+		return
 	var distance_to_exit: float = player.global_position.distance_to(Vector3(0.0, 0.0, 11.0))
 	if GameRules.count_active(_anchor_active) == _anchor_active.size() and distance_to_exit <= EXIT_RANGE + 1.0:
 		request_extraction()
 	else:
 		request_tool_use(_selected_tool)
+
+func _interact_with_airship_hub(player: CharacterBody3D) -> void:
+	if not is_instance_valid(_airship_hub_root):
+		_open_flight_deck()
+		return
+	var stations: Dictionary = {
+		"flight_deck": Vector3(0.0, 2.25, -5.05),
+		"workshop": Vector3(0.0, 2.3, -2.0),
+		"crew": Vector3(1.25, 2.3, 1.45),
+		"chart": Vector3(0.0, 2.3, 4.0),
+		"trophies": Vector3(0.0, 2.3, 5.9)
+	}
+	var nearest_id := ""
+	var nearest_distance := INF
+	for station_id in stations.keys():
+		var world_position: Vector3 = _airship_hub_root.to_global(stations[station_id])
+		var distance: float = player.global_position.distance_to(world_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_id = str(station_id)
+	if nearest_distance <= 3.4:
+		_open_flight_deck(nearest_id)
+	else:
+		_show_toast("اقترب من محطة في السفينة للتفاعل" if not _is_english else "Move closer to an airship station to interact")
 
 func _toggle_network_panel() -> void:
 	if not _game_started:
