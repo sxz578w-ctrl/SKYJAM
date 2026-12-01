@@ -36,6 +36,7 @@ var _theme_button: Button
 var _description_label: Label
 var _profile_title: Label
 var _profile_detail: Label
+var _level_track: ProgressBar
 var _mission_title: Label
 var _mission_detail: Label
 var _footer_label: Label
@@ -123,6 +124,7 @@ func _build_main_menu() -> void:
 	_build_mission_card()
 	_build_menu_card()
 	_build_footer()
+	_refresh_progression_summary()
 
 func _build_profile_card() -> void:
 	var panel := PanelContainer.new()
@@ -156,6 +158,7 @@ func _build_profile_card() -> void:
 	details.add_child(_profile_detail)
 
 	var level_track := ProgressBar.new()
+	_level_track = level_track
 	level_track.min_value = 0
 	level_track.max_value = 100
 	level_track.value = 0
@@ -181,18 +184,18 @@ func _build_resource_bar() -> void:
 	row.add_theme_constant_override("separation", 8)
 	panel.add_child(row)
 
-	_gold_label = _label("🪙  0", 17, Color(1.0, 0.84, 0.38))
+	_gold_label = _label("🪙  0 Sky Bolts", 17, Color(1.0, 0.84, 0.38))
 	row.add_child(_gold_label)
 	var gold_plus := _small_button("+")
 	gold_plus.custom_minimum_size = Vector2(42, 38)
 	gold_plus.pressed.connect(func(): _open_modal("store"))
 	row.add_child(gold_plus)
 
-	_gem_label = _label("💎  0", 17, Color(0.72, 0.80, 1.0))
+	_gem_label = _label("XP  0", 17, Color(0.72, 0.80, 1.0))
 	row.add_child(_gem_label)
 	var gem_plus := _small_button("+")
 	gem_plus.custom_minimum_size = Vector2(42, 38)
-	gem_plus.pressed.connect(func(): _open_modal("store"))
+	gem_plus.pressed.connect(func(): _open_modal("statistics"))
 	row.add_child(gem_plus)
 
 	var gifts := _small_button("🎁")
@@ -479,7 +482,7 @@ func _build_loading_screen() -> void:
 	_style_progress(_loading_bar, Color(0.035, 0.10, 0.19), Color(0.98, 0.72, 0.28))
 	center.add_child(_loading_bar)
 
-	var version := _label("BUILD 0.2.0  •  EARLY PLAYTEST", 12, Color(0.65, 0.83, 0.96))
+	var version := _label("BUILD 0.3.0  •  EXPANDED SYSTEMS QA", 12, Color(0.65, 0.83, 0.96))
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	center.add_child(version)
 
@@ -491,25 +494,26 @@ func _open_modal(mode: String) -> void:
 	match mode:
 		"guide":
 			_modal_title.text = "كيف تلعب؟" if not _is_english else "HOW TO PLAY"
-			_modal_body.text = "1. استخدم أدوات الطقس عند الأجهزة لتثبيتها.\n2. اقترب من بلورة التناغم وادمج أداتين مختلفتين خلال 9 ثوانٍ للحصول على تعزيز.\n3. أضف الأداة الثالثة لتنفيذ التناغم الخارق.\n4. استعد لأحداث الطقس المتغيرة، وساعد زملاءك إذا سقطوا.\n5. ثبّت الأجهزة الثلاثة ثم عد إلى منصة السفينة." if not _is_english else "1. Use each weather tool at its matching anchor.\n2. At the central Weather Conduit, combine two different tools within 9 seconds for a boost.\n3. Add the third tool for a Super Combo.\n4. React to dynamic weather and rescue fallen crewmates.\n5. Stabilize all anchors and return to the airship pad."
+			_modal_body.text = "1. اختر الجزيرة والتخصص من Flight Deck.\n2. ثبّت أجهزة الرياح والمطر والبرق بالأداة المطابقة.\n3. أكمل هدف الجزيرة الخاص: توربين الغابة، خزان الواحة، أو منارة الجليد.\n4. اقترب من Weather Conduit وادمج أداتين مختلفتين خلال 9 ثوانٍ؛ أضف الثالثة لتناغم خارق.\n5. استعد لأحداث الطقس وأنقذ الطاقم.\n6. عند ظهور Sky Colossus، ثبّت وصلات الرياح والمطر والبرق.\n7. عد إلى منصة السفينة أو منارة الطيار، ثم استخدم Sky Bolts في ترقيات الورشة." if not _is_english else "1. Choose an island and role from the Flight Deck.\n2. Stabilize Wind, Rain and Lightning anchors with matching tools.\n3. Complete the biome objective: Forest Turbine, Oasis Reservoir or Frost Beacon.\n4. Combine two different tools at the Weather Conduit within 9 seconds; add the third for a Super Combo.\n5. React to weather events and rescue crew.\n6. When Sky Colossus arrives, stabilize its Wind, Rain and Lightning tethers.\n7. Extract at the airship pad or Pilot beacon, then spend Sky Bolts on Workshop upgrades."
 		"settings":
 			_modal_title.text = "الإعدادات" if not _is_english else "SETTINGS"
 			_modal_body.text = "خصّص لغة الواجهة والمظهر. يمكن تغييرهما أثناء اللعب." if not _is_english else "Customize the interface language and appearance. Both can be changed at any time."
 		"store":
-			_modal_title.text = "المتجر" if not _is_english else "STORE"
-			_modal_body.text = "معاينة المتجر: الأزياء والزينة ستتوفر بعد اكتمال أنظمة التقدم. لا توجد مشتريات أو مدفوعات مفعّلة في نسخة الاختبار." if not _is_english else "Store preview: cosmetics will arrive after progression systems are complete. Purchases and payments are disabled in this test build."
+			_modal_title.text = "المتجر والورشة" if not _is_english else "STORE & WORKSHOP"
+			_modal_body.text = "لا توجد مدفوعات حقيقية أو مشتريات مميزة في نسخة QA. الترقيات المتاحة حالياً تُشترى بعملة Sky Bolts داخل Workshop على السفينة." if not _is_english else "Real-money purchases and premium items are disabled in this QA build. Available upgrades are purchased with earned Sky Bolts at the ship Workshop."
 		"tasks":
-			_modal_title.text = "المهام اليومية" if not _is_english else "DAILY TASKS"
-			_modal_body.text = "مهمتك الأولى: ثبّت أجهزة الرياح والمطر والبرق ثم عد إلى السفينة. ستُفتح المهام المتجددة بعد إنهاء الجولة." if not _is_english else "First task: stabilize the Wind, Rain, and Lightning anchors, then return to the airship. Rotating tasks unlock after your first run."
+			_modal_title.text = "أهداف الرحلة" if not _is_english else "VOYAGE OBJECTIVES"
+			_modal_body.text = "في كل رحلة: ثبّت 3 أجهزة طقس، أكمل هدف الجزيرة الخاص، واجه العملاق السماوي عند ظهوره، ثم استخرج الطاقم. عمليات الإنقاذ والتركيبات تضيف إلى سجل الطاقم." if not _is_english else "Each voyage: stabilize 3 weather anchors, complete the biome objective, face Sky Colossus when it appears, then extract the crew. Rescues and combos are recorded in your crew statistics."
 		"challenges":
-			_modal_title.text = "التحديات" if not _is_english else "CHALLENGES"
-			_modal_body.text = "تحديات الطاقم قيد الإعداد. ابدأ جولتك الأولى لإتقان الأدوات الثلاث." if not _is_english else "Crew challenges are being prepared. Start your first run to master all three weather tools."
+			_modal_title.text = "التحدي الأسبوعي" if not _is_english else "WEEKLY CHALLENGE"
+			var weekly_seed: int = ProgressionService.weekly_seed_for_time(Time.get_unix_time_from_system())
+			_modal_body.text = "بذرة هذا الأسبوع: %d\nالإكمالات المسجلة: %d\nابدأ التحدي من Flight Deck للحصول على مكافأة أسبوعية لمرة واحدة." % [weekly_seed, ProgressionService.weekly_challenges_completed] if not _is_english else "This week's seed: %d\nRecorded completions: %d\nLaunch the challenge from the Flight Deck for a one-time weekly reward." % [weekly_seed, ProgressionService.weekly_challenges_completed]
 		"achievements":
-			_modal_title.text = "الإنجازات" if not _is_english else "ACHIEVEMENTS"
-			_modal_body.text = "إنجازك الأول ينتظرك: أعد الاستقرار إلى الجزيرة وأكمل عملية الاستخراج." if not _is_english else "Your first achievement awaits: restore the island's stability and complete extraction."
+			_modal_title.text = "الإنجازات والكؤوس" if not _is_english else "ACHIEVEMENTS & TROPHIES"
+			_modal_body.text = "انتصارات: %d\nهزائم Sky Colossus: %d\nتركيبات الطقس: %d\nعمليات الإنقاذ: %d\nتحديات أسبوعية: %d" % [ProgressionService.wins, ProgressionService.colossus_defeats, ProgressionService.total_combos, ProgressionService.total_rescues, ProgressionService.weekly_challenges_completed] if not _is_english else "Wins: %d\nSky Colossus defeats: %d\nWeather combos: %d\nCrew rescues: %d\nWeekly challenges: %d" % [ProgressionService.wins, ProgressionService.colossus_defeats, ProgressionService.total_combos, ProgressionService.total_rescues, ProgressionService.weekly_challenges_completed]
 		"statistics":
-			_modal_title.text = "الإحصائيات" if not _is_english else "STATISTICS"
-			_modal_body.text = "أكمل جولتك الأولى لتسجيل الانتصارات والوقت وأداء أدوات الطقس." if not _is_english else "Complete your first run to record wins, completion time, and weather-tool performance."
+			_modal_title.text = "إحصائيات الطاقم" if not _is_english else "CREW STATISTICS"
+			_modal_body.text = "المستوى: %d\nالخبرة: %d\nSky Bolts: %d\nالجولات: %d\nالانتصارات: %d\nأفضل وقت: %s\nالتركيبات: %d\nالإنقاذ: %d" % [ProgressionService.level, ProgressionService.experience, ProgressionService.sky_bolts, ProgressionService.runs, ProgressionService.wins, _format_stat_time(ProgressionService.best_time), ProgressionService.total_combos, ProgressionService.total_rescues] if not _is_english else "Level: %d\nExperience: %d\nSky Bolts: %d\nRuns: %d\nWins: %d\nBest time: %s\nCombos: %d\nRescues: %d" % [ProgressionService.level, ProgressionService.experience, ProgressionService.sky_bolts, ProgressionService.runs, ProgressionService.wins, _format_stat_time(ProgressionService.best_time), ProgressionService.total_combos, ProgressionService.total_rescues]
 		"gifts":
 			_modal_title.text = "المكافآت" if not _is_english else "REWARDS"
 			_modal_body.text = "لا توجد مكافآت يومية مفعّلة في نسخة الاختبار المبكر." if not _is_english else "Daily rewards are not active in this early test build."
@@ -521,6 +525,31 @@ func _open_modal(mode: String) -> void:
 			_modal_body.text = ""
 
 	_update_modal_buttons()
+
+
+func _refresh_progression_summary() -> void:
+	if not is_instance_valid(_profile_detail) or not is_instance_valid(_gold_label) or not is_instance_valid(_gem_label):
+		return
+	var level_value: int = ProgressionService.level
+	var current_xp: int = posmod(ProgressionService.experience, 180)
+	_profile_title.text = ProgressionService.crew_name
+	if _is_english:
+		_profile_detail.text = "LEVEL %02d   •   %d / 180 XP" % [level_value, current_xp]
+		_gold_label.text = "🪙  %d" % ProgressionService.sky_bolts
+		_gem_label.text = "XP  %d" % ProgressionService.experience
+	else:
+		_profile_detail.text = "المستوى %02d   •   %d / 180 خبرة" % [level_value, current_xp]
+		_gold_label.text = "🪙  %d" % ProgressionService.sky_bolts
+		_gem_label.text = "خبرة  %d" % ProgressionService.experience
+	if is_instance_valid(_level_track):
+		_level_track.value = float(current_xp) / 180.0 * 100.0
+
+func _format_stat_time(seconds: float) -> String:
+	if seconds <= 0.0:
+		return "--:--"
+	var total := int(floor(seconds))
+	return "%02d:%02d" % [int(total / 60), total % 60]
+
 
 func _update_modal_buttons() -> void:
 	_modal_language_button.text = ("Language: English" if _is_english else "اللغة: العربية")
@@ -559,12 +588,11 @@ func _refresh_language() -> void:
 	_guide_button.text = "✦   HOW TO PLAY" if _is_english else "✦   كيف تلعب؟"
 	_exit_button.text = "EXIT" if _is_english else "خروج"
 	_language_button.text = "AR" if _is_english else "EN"
-	_description_label.text = "Explore floating islands, command the weather, and bring your crew home." if _is_english else "رحلة تعاونية بين الجزر العائمة. تحكّم بالطقس، أنقذ الطاقم، واصنع قصتك."
-	_profile_title.text = "SKY CREW CAPTAIN" if _is_english else "قائد الطاقم"
-	_profile_detail.text = "LEVEL 01   •   0 / 100 XP" if _is_english else "المستوى 01   •   0 / 100 خبرة"
+	_description_label.text = "Explore living sky islands, command the weather, and bring your crew home." if _is_english else "استكشف الجزر الحية، تحكّم بالطقس، وأعد طاقمك بسلام."
+	_refresh_progression_summary()
 	_mission_title.text = "FIRST MISSION" if _is_english else "مهمتك الأولى"
 	_mission_detail.text = "Stabilize the Wind, Rain, and Lightning anchors before the storm consumes the island." if _is_english else "أصلح أجهزة الرياح والمطر والبرق قبل أن تبتلع العاصفة الجزيرة."
-	_footer_label.text = "SKYJAM  •  EARLY PLAYTEST 0.2.0  |  COMMERCIAL TARGET: PC" if _is_english else "SKYJAM  •  نسخة اختبار مبكر 0.2.0   |   الإطلاق التجاري المستهدف: PC"
+	_footer_label.text = "SKYJAM  •  EXPANDED SYSTEMS QA 0.3.0  |  COMMERCIAL TARGET: PC" if _is_english else "SKYJAM  •  نسخة QA موسعة 0.3.0   |   الإطلاق التجاري المستهدف: PC"
 	_update_modal_buttons()
 
 func _refresh_theme() -> void:
