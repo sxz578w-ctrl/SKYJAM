@@ -4,7 +4,8 @@ config_version=5
 
 [application]
 config/name="SKYJAM"
-config/description="A cooperative weather adventure across floating islands."
+config/description="SKYJAM 0.3.0 — cooperative weather adventure, living sky islands and a walkable airship crew hub."
+config/version="0.3.0"
 config/icon="res://assets/skyjam_icon.svg"
 boot_splash/bg_color=Color(0.025, 0.075, 0.14, 1)
 run/main_scene="res://scenes/main.tscn"
