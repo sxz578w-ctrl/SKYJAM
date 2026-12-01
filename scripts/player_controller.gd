@@ -142,6 +142,37 @@ func _make_character_material(color: Color, roughness: float = 0.78) -> Standard
 	material.roughness = roughness
 	return material
 
+
+func display_emote(emote_id: String) -> void:
+	var emote_text := ""
+	match emote_id:
+		"wave":
+			emote_text = "👋"
+		"cheer":
+			emote_text = "✨"
+		"point":
+			emote_text = "➜"
+		"laugh":
+			emote_text = "HA!"
+		_:
+			return
+	var bubble := Label3D.new()
+	bubble.name = "CrewEmote"
+	bubble.text = emote_text
+	bubble.position = Vector3(0.0, 2.65, 0.0)
+	bubble.font_size = 82
+	bubble.pixel_size = 0.006
+	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	bubble.modulate = Color(1.0, 0.88, 0.42)
+	add_child(bubble)
+
+	var animation := create_tween()
+	animation.set_parallel(true)
+	animation.tween_property(bubble, "position:y", 3.85, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	animation.tween_property(bubble, "modulate:a", 0.0, 1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	animation.chain().tween_callback(bubble.queue_free)
+
+
 func _input(event: InputEvent) -> void:
 	if not is_multiplayer_authority():
 		return

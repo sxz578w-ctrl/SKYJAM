@@ -155,3 +155,12 @@ A player who falls below the island is returned to their crew spawn point. Each 
 - Event modifiers are time-limited and visible in the HUD.
 - The rescue penalty makes risky movement consequential without removing a player from the round.
 - All combo IDs and event IDs are allowlisted in GameRules.
+
+
+## V0.3.0 Implementation Update
+
+The current QA branch has expanded the original MVP with three selectable biome environments, per-biome weather-tool objectives, four crew specializations, an interactive walkable airship deck, persistent upgrades/rewards, weekly seeded challenges, trophy statistics, crew name/banner/emotes, a four-phase Sky Colossus encounter, incident image export and offline procedural SFX.
+
+The local profile now includes versioned progression fields and backup rotation in `scripts/progression_service.gd`. The flight deck and mission orchestration remain concentrated in `scripts/main.gd`; the engineering modularization described in the TDD is still a target, not a fully achieved architecture.
+
+The runtime vessel is procedural geometry and should be treated as an implementation model, not final authored production art. ENet remains a trusted LAN QA transport; Steamworks and public multiplayer are deferred. Android is a private QA artifact only.

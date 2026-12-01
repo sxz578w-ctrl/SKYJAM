@@ -72,3 +72,17 @@ The build is not a production release until all are completed:
 - Gust impulses are applied only to the locally owned player on each peer.
 - Fall detection is host-owned. A rescue RPC supplies the accepted spawn position and storm penalty.
 - LAN ENet is still closed-test transport only. The new systems have not yet been certified for public internet sessions or Steam Networking.
+
+
+## V0.3.0 Expanded Systems QA
+
+The CI workflow additionally validates:
+- Airship procedural structure, room props, propulsion, fins and propeller animation.
+- Three biome builders, animated turbines, objective-to-tool mappings, progression formulas and weekly challenge seed determinism.
+- Sky Colossus phase progression, tool-specific tether validation, resolution and replicated state.
+- Walkable airship deck/ramp, Flight Deck bootstrap, player placement and station navigation.
+- Offline audio stream generation and playback channel setup.
+
+These automated tests are code-level checks. They do not replace manual Android installation/touch testing, Windows playtests, two-to-four-device LAN testing, long-session soak, memory/thermal profiling or security review.
+
+Additional RPCs for crew roles, emotes, mission setup, Colossus state, biome objective state and SFX must remain host-controlled and allowlisted. The current implementation remains a closed LAN QA system; never treat it as a public internet service.

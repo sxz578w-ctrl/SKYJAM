@@ -59,6 +59,21 @@ jobs:
       - name: Verify loading screen, main menu, camera, and art assets
         run: godot --headless --path . --script res://tests/test_startup_ui.gd
 
+      - name: Verify approved airship model
+        run: godot --headless --path . --script res://tests/test_airship_model.gd
+
+      - name: Verify island content and progression systems
+        run: godot --headless --path . --script res://tests/test_content_systems.gd
+
+      - name: Verify Sky Colossus encounter
+        run: godot --headless --path . --script res://tests/test_sky_colossus.gd
+
+      - name: Verify walkable airship hub integration
+        run: godot --headless --path . res://tests/test_airship_hub.tscn --quit-after 300
+
+      - name: Verify procedural audio service
+        run: godot --headless --path . --script res://tests/test_audio_service.gd
+
       - name: Export Windows Desktop build
         run: |
           mkdir -p build

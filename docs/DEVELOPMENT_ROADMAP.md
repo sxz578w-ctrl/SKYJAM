@@ -1,80 +1,93 @@
 # SKYJAM Development Roadmap
 
-**Baseline:** V0.2.0 Weather Combos playtest  
+**Current implementation baseline:** V0.3.0 Expanded Systems QA  
 **Commercial target:** Windows PC  
 **Secondary build:** Android private QA only  
 **Engine baseline:** Godot 4.7.2 Stable
 
-## Current state — V0.2.0
-- One procedural test island and third-person character.
-- Three Weather Anchors and Wind/Rain/Lightning tools.
-- Weather Conduit: pair combos and Super Combo.
-- Dynamic events: Wind Gust, Rain Surge, Lightning Surge.
-- Crew fall rescue and incident report.
-- Arabic-first menu, English toggle, Android touch QA.
-- ENet Host/Join on trusted LAN.
-- GitHub Actions import, smoke, rules tests, Windows export, and Android QA APK.
+## Current state — V0.3.0 Expanded Systems QA
 
-This is a playable prototype baseline, not a production release. The actual LAN experience and mobile performance still require manual device testing.
+The codebase now contains a broad playable systems slice, rather than only the original V0.2 test island.
 
-## P0 — Stabilize V0.2
-1. Split responsibilities out of scripts/main.gd incrementally.
-2. Add regression tests for combos, events, rescue, mission result, and state replication.
-3. Validate two-device LAN play and reconnect/error handling.
-4. Confirm Android touch controls and Windows input behavior.
-5. Capture performance baselines on named devices.
+### Implemented in the current QA branch
+- Three procedural biome identities: Cloudbreak Forest, Sunscar Dunes, and Frostbell Reach.
+- Seeded biome set dressing and island-specific palettes.
+- Distinct tool-based objective in each biome: Wind turbine, Rain reservoir, and Lightning beacon.
+- Three Weather Anchors, three weather tools, Weather Conduit pair combos and Super Combo.
+- Dynamic Wind Gust, Rain Surge, and Lightning Surge events.
+- Rescue/respawn loop and incident reporting, including local PNG export.
+- Sky Colossus with Telegraph, Pressure, Convergence, and Resolution phases, three tool-specific tethers, and extraction gating.
+- Four crew loadouts with active abilities and cooldowns: Navigator, Engineer, Rescuer, Pilot.
+- Permanent crew airship model, walkable deck collision, boarding ramp, and Flight Deck/Workshop/Crew Quarters/Chart Room/Trophy Gallery station flow.
+- Persistent local progression: Sky Bolts, XP/level, mission rewards, three upgrade tracks, profile backups and schema versioning.
+- Weekly seeded challenge with one-time-per-seed reward.
+- Crew name, banner selection, and LAN-synchronized emotes.
+- Offline procedural SFX for tools, weather, combos, rescue, boss, mission start/end and UI.
+- Arabic-first RTL and English LTR menus/HUD, dark/light presentation, Android touch controls.
+- CI validation for import/runtime, gameplay, UI, airship, islands/progression, Colossus, Hub integration, audio, Windows export and Android QA export.
 
-**Gate:** no regression in menu, island mission, local save, or combo/event rules.
+These are in-repository implementation features and CI tests. A CI pass is not a substitute for physical-device, 1–4 player manual testing or commercial release certification.
+
+## P0 — Stabilize and certify current systems
+1. Run manual solo playthroughs on every biome and role.
+2. Test all island objectives, extraction, Colossus tethers, weekly challenge, progression rewards, save migration and backup recovery.
+3. Test Android touch controls and orientation on physical devices.
+4. Test Windows and Android LAN host/client with 2–4 physical players; include packet loss, jitter, disconnect/reconnect and long-session runs.
+5. Measure FPS, frame time, memory, temperature, load time, ping and packet loss on named devices.
+
+**Gate:** no blocking defects; all mission loops complete; save data remains valid after interruption; measured performance targets are met on reference hardware.
 
 ## V0.3 — Living Sky Islands
-- Implement IslandDefinition, BiomeDefinition, and authored Chunk connectors.
-- Deliver three distinct islands: Cloudbreak Forest, Sunscar Dunes, Frostbell Reach.
-- Add seeded layout variation for chunk order, resource placement, objective slots, hazards, and weather patterns.
-- Validate deterministic reproduction, objective reachability, and route fairness.
+**Prototype implementation present:** three biome identities, procedural set dressing, biome-specific tool objectives and deterministic mission seeds.
 
-**Gate:** at least 10 seeds per island complete without unreachable objectives or soft-locks.
+**Still required for production:**
+- Authored reusable island chunks and validated connector graph.
+- Reachability/fairness validation across at least 10 seeds per biome.
+- Full hazard and resource placement definitions, solo fallbacks and soft-lock prevention.
+- Art/lighting polish and performance budgets on physical target hardware.
 
 ## V0.4 — Crew Specializations
-- Add Navigator, Engineer, Rescuer, and Pilot as optional loadouts.
-- Keep core weather tools available to every player.
-- Add cooldowns, charges, and clear ability feedback.
-- Add solo fallbacks so no role is required to finish an objective.
+**Prototype implementation present:** Navigator, Engineer, Rescuer and Pilot roles with active abilities, cooldowns and local selection; LAN role setup is synchronized.
 
-**Gate:** each mission can be completed in Solo and Co-op with any role composition.
+**Still required for production:**
+- Balance passes for every solo/role composition.
+- Per-role animation, VFX, audio, accessibility feedback and cooldown UI.
+- Host-side validation and soak testing of role abilities in 1–4 player sessions.
 
 ## V0.5 — Airship Hub & Progression
-- Build Flight Deck, Workshop, Crew Quarters, Chart Room, and Trophy Gallery.
-- Add ShipUpgradeDefinition and cosmetic progression.
-- Add versioned save schema and migration tests.
-- Keep upgrades horizontal and non-pay-to-win.
+**Prototype implementation present:** procedural airship, walkable deck/ramp, station interactions, Flight Deck island/role selection, workshop upgrades, crew identity, trophy stats, rewards and versioned local saves.
 
-**Gate:** save/load, migration, backup, and upgrade validation pass.
+**Still required for production:**
+- Final authored 3D asset (Tripo export or equivalent), UVs, PBR texture sets, LODs, optimized collision and device profiling.
+- Fully partitioned, art-complete multi-room interior and safe traversal/navigation for each room.
+- Save migration/corruption tests across released versions and platform backup behavior.
+- Finalized upgrade balance, visual inventory and cosmetics.
 
 ## V0.6 — World Events & Set Pieces
-- Add one complete Sky Colossus environmental encounter.
-- Implement Telegraph, Pressure, Convergence, and Resolution phases.
-- Use weather tools and combos as the primary interaction.
-- Profile VFX, physics, and network replication at 1–4 players.
+**Prototype implementation present:** Sky Colossus with four phases and three tool-specific tether objectives.
 
-**Gate:** the event is readable, repeatable, completable, and within performance budget.
+**Still required for production:**
+- Full telegraph readability, animation, environmental VFX/audio and authored boss art.
+- Difficulty/balance testing for Solo and 2–4 players.
+- Long-session/network replication/performance certification.
 
 ## V0.7 — Social Layer & Shareability
-- Integrate Steam Lobby, friend invites, and Steam Networking after a dedicated technical spike.
-- Add crew banners, names, emotes, and weekly seeded challenges.
-- Add local Incident Report export.
-- Evaluate optional replay/clip capture only after performance and privacy review.
+**Prototype implementation present:** crew name, banner, emotes, weekly seeded challenge and local Incident Report PNG export.
 
-**Gate:** invite/join/leave flows are stable; no automatic upload of personal data.
+**Still required for production:**
+- Steamworks identity, lobbies, friend invitations, Steam Networking/relay and privacy review.
+- Validated invite/join/leave/reconnect flow.
+- Leaderboards or shared challenge results only after authoritative result validation and anti-cheat review.
+- No automatic upload of images or video.
 
 ## Release Candidate — Windows PC
 - Steam transport and lobby integration completed and reviewed.
 - Remove QA-only controls and temporary debug signing/build steps from the public package.
-- Verify Windows install, update, uninstall, save retention, and rollback behavior.
-- Finish audio, accessibility, localization, legal/IP, store assets, and release checklist.
-- No critical/high severity defects open.
+- Verify Windows install, update, uninstall, save retention, rollback and Steam Cloud.
+- Complete character animation, authored 3D art, full audio/music, accessibility and localization review.
+- Legal/IP, trademark, third-party license, store assets, privacy statements and age-rating checks.
+- Physical-device QA and 1–4 player network soak tests completed.
+- No open critical/high severity defects.
 
-## Phone-first workflow
-- Use GitHub mobile/web for repository review and small edits.
-- Use Godot Android Editor for Android QA and scene inspection.
-- Use GitHub Actions for Windows and APK CI builds.
-- Android is not a commercial release target in this roadmap.
+## Android QA policy
+Android remains a private QA artifact in this roadmap. Its APK is debug-signed by CI with a temporary key; later QA builds may require removing the earlier installation. This policy does not authorize a public Android release.

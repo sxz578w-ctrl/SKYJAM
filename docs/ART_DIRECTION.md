@@ -54,6 +54,21 @@ A bright sky-adventure with floating islands, warm timber airships, soft clouds,
 - Controls are kept at touch-friendly sizes, and the UI is designed for landscape orientation.
 - The 3D world is lazy-loaded so first paint of the menu is not blocked by scene construction.
 
+## Approved SKYJAM Airship Reference
+
+The owner-approved airship sheet is the visual reference for the permanent crew vessel.
+
+- Silhouette target: 24 m long × 12 m high; crew capacity: 1–4.
+- Lift envelope: warm ivory canvas, deep navy segmented panels, brass hoops and tension cables.
+- Crew insignia: dark winged skull mark centered on the envelope; do not substitute third-party logos.
+- Gondola: elongated timber hull, open walkways, warm copper/brass fittings, blue glass and visible mechanical propulsion.
+- Propulsion: paired circular engine housings with blue energy cores, rotating propellers, rear stabilizers and rudder fins.
+- Interior landmarks: Flight Deck, Workshop, Crew Quarters, Chart Room and Trophy Gallery.
+- Lighting: warm lantern pools inside the timber structure, cool cyan engine accents, readable silhouettes against the sky.
+- The runtime GDScript model in `scripts/airship_model.gd` is a self-contained procedural geometry pass. It is not a replacement for final sculpted topology, authored UVs, hand-painted insignia, texture maps, or a separately optimized collision/LOD asset.
+
+**Acceptance gate:** compare front, rear, both side views, top, bottom and interior cutaway against the approved reference; verify 1–4 player camera readability, performance, and safe traversal before treating the vessel as final production art.
+
 ## Release polish still required
 - Replace/augment vector scene illustration with final production-grade character and environment art.
 - Add character portraits, animated UI transitions, final typeface/font licensing, sound feedback, and accessibility settings.
