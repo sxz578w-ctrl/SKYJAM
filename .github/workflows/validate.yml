@@ -69,7 +69,7 @@ jobs:
         run: godot --headless --path . --script res://tests/test_sky_colossus.gd
 
       - name: Verify walkable airship hub integration
-        run: godot --headless --path . --script res://tests/test_airship_hub.gd
+        run: godot --headless --path . res://tests/test_airship_hub.tscn --quit-after 300
 
       - name: Export Windows Desktop build
         run: |
