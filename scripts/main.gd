@@ -327,6 +327,7 @@ func _create_airship() -> void:
 	ship.set_script(AIRSHIP_MODEL_SCRIPT)
 	ship.position = Vector3(5.2, 0.0, 7.5)
 	ship.rotation_degrees.y = -24.0
+	ship.scale = Vector3.ONE * 1.32
 	add_child(ship)
 	_airship_hub_root = ship
 	_update_crew_ship_banner()
