@@ -45,6 +45,7 @@ var _pilot_beacon_time_left: float = 0.0
 var _last_run_reward: int = 0
 var _colossus: SkyColossusController
 var _colossus_rewarded: bool = false
+var _is_weekly_challenge: bool = false
 var _mission_elapsed: float = 0.0
 var _mission_finished: bool = false
 var _mission_success: bool = false
@@ -111,6 +112,7 @@ var _flight_deck_island_label: Label
 var _flight_deck_role_label: Label
 var _flight_deck_stats_label: Label
 var _flight_deck_upgrade_label: Label
+var _flight_deck_trophies_label: Label
 
 func _ready() -> void:
 	_configure_input()
@@ -333,7 +335,7 @@ func _build_sky_colossus() -> void:
 	add_child(_colossus)
 
 func _update_colossus(delta: float) -> void:
-	if _colossus == null or _colossus.defeated:
+	if _colossus == null or _colossus.phase == "defeated":
 		return
 	var previous_phase: String = _colossus.phase
 	if not _colossus.has_started() and _mission_elapsed >= 72.0:
@@ -1032,7 +1034,7 @@ func client_finish_mission(success: bool, elapsed: float, final_storm: float, to
 	_mission_success = success
 	_mission_elapsed = elapsed
 	_storm_pressure = final_storm
-	_last_run_reward = ProgressionService.award_mission(success, elapsed, _combo_total, _rescue_count)
+	_last_run_reward = ProgressionService.award_mission(success, elapsed, _combo_total, _rescue_count, _colossus_rewarded, _mission_seed if _is_weekly_challenge else 0)
 	if success and _colossus_rewarded:
 		ProgressionService.sky_bolts += 60
 		ProgressionService.save_profile()
@@ -1056,6 +1058,27 @@ func _report_text(success: bool, elapsed: float, final_storm: float, tool_uses: 
 	if _is_english:
 		return "%s\n%s\n\nTime: %s\nIsland: %s\nCrew role: %s\nStorm pressure: %d%%\nTool uses: %d\nWrong tools: %d\nWeather combos: %d\nCrew rescues: %d\nSky Bolts: +%d\nMission seed: %d\n\nWins: %d / Runs: %d" % [title_en, subtitle_en, time_text, IslandDirector.display_name(_selected_island_id, true), _role_display_name(_selected_role_id, true), int(final_storm), tool_uses, wrong_uses, _combo_total, _rescue_count, _last_run_reward, _mission_seed, _profile_wins, _profile_runs]
 	return "%s\n%s\n\nالوقت: %s\nضغط العاصفة: %d%%\nاستخدام الأدوات: %d\nالأدوات الخاطئة: %d\nتركيبات الطقس: %d\nعمليات إنقاذ الطاقم: %d\nمكافأة Sky Bolts: +%d\nالبذرة: %d\n\nالانتصارات: %d / الجولات: %d" % [title, subtitle, time_text, int(final_storm), tool_uses, wrong_uses, _combo_total, _rescue_count, _last_run_reward, _mission_seed, _profile_wins, _profile_runs]
+
+
+func _export_incident_report() -> void:
+	await RenderingServer.frame_post_draw
+	var report_image: Image = get_viewport().get_texture().get_image()
+	if report_image == null or report_image.is_empty():
+		_show_toast("تعذر التقاط صورة التقرير" if not _is_english else "Could not capture the report image")
+		return
+	var directory := ProjectSettings.globalize_path("user://reports")
+	var make_directory_result := DirAccess.make_dir_recursive_absolute(directory)
+	if make_directory_result != OK and make_directory_result != ERR_ALREADY_EXISTS:
+		_show_toast("تعذر إنشاء مجلد التقارير" if not _is_english else "Could not create the reports folder")
+		return
+	var time_tag := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
+	var report_path := "user://reports/SKYJAM_Incident_%s.png" % time_tag
+	var save_result := report_image.save_png(report_path)
+	if save_result == OK:
+		_show_toast(("REPORT SAVED: " + report_path) if _is_english else ("تم حفظ صورة التقرير: " + report_path))
+	else:
+		_show_toast("فشل حفظ صورة التقرير" if not _is_english else "Failed to save the report image")
+
 
 func _reset_mission() -> void:
 	_game_started = true
@@ -1496,6 +1519,16 @@ func _build_flight_deck_panel() -> void:
 	rescue_upgrade.pressed.connect(_purchase_ship_upgrade.bind("rescue_training"))
 	upgrade_row.add_child(rescue_upgrade)
 
+	_flight_deck_trophies_label = Label.new()
+	_flight_deck_trophies_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_flight_deck_trophies_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_flight_deck_trophies_label.add_theme_font_size_override("font_size", 14)
+	content.add_child(_flight_deck_trophies_label)
+
+	var challenge_button := _make_button("التحدي الأسبوعي", Vector2(240, 48))
+	challenge_button.pressed.connect(_launch_weekly_challenge)
+	content.add_child(challenge_button)
+
 	var action_row := HBoxContainer.new()
 	action_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	content.add_child(action_row)
@@ -1528,6 +1561,7 @@ func _refresh_flight_deck_panel() -> void:
 	_flight_deck_island_label.text = "%s\n%s" % [IslandDirector.display_name(_selected_island_id, _is_english), IslandDirector.description(_selected_island_id, _is_english)]
 	_flight_deck_role_label.text = "%s\n%s" % [_role_display_name(_selected_role_id, _is_english), _role_description(_selected_role_id, _is_english)]
 	_flight_deck_upgrade_label.text = ("WORKSHOP UPGRADES\nTool Power %d/5  •  Storm Shield %d/5  •  Rescue Training %d/5" % [ProgressionService.upgrade_level("tool_power"), ProgressionService.upgrade_level("storm_shield"), ProgressionService.upgrade_level("rescue_training")]) if _is_english else ("ترقيات الورشة\nقوة الأدوات %d/5  •  عزل العاصفة %d/5  •  تدريب الإنقاذ %d/5" % [ProgressionService.upgrade_level("tool_power"), ProgressionService.upgrade_level("storm_shield"), ProgressionService.upgrade_level("rescue_training")])
+	_flight_deck_trophies_label.text = ("TROPHY GALLERY\nWins %d  •  Colossus defeats %d  •  Combos %d  •  Rescues %d  •  Weekly challenges %d" % [ProgressionService.wins, ProgressionService.colossus_defeats, ProgressionService.total_combos, ProgressionService.total_rescues, ProgressionService.weekly_challenges_completed]) if _is_english else ("قاعة الكؤوس والإنجازات\nانتصارات %d  •  هزيمة العملاق %d  •  تركيبات %d  •  إنقاذ %d  •  تحديات أسبوعية %d" % [ProgressionService.wins, ProgressionService.colossus_defeats, ProgressionService.total_combos, ProgressionService.total_rescues, ProgressionService.weekly_challenges_completed])
 
 func _cycle_selected_island(direction: int) -> void:
 	var islands: Array[String] = IslandDirector.island_names()
@@ -1551,9 +1585,24 @@ func _purchase_ship_upgrade(upgrade_id: String) -> void:
 	_refresh_flight_deck_panel()
 
 func _launch_from_flight_deck() -> void:
+	_is_weekly_challenge = false
 	_mission_seed = randi_range(1, 2147483646)
 	ProgressionService.set_selection(_selected_island_id, _selected_role_id)
 	_flight_deck_panel.visible = false
+	_start_mission()
+
+func _launch_weekly_challenge() -> void:
+	var week_index := int(floor(Time.get_unix_time_from_system() / 604800.0))
+	var seed_text := "SKYJAM_WEEKLY_%d" % week_index
+	_mission_seed = int(seed_text.hash() & 0x7fffffff)
+	if _mission_seed == 0:
+		_mission_seed = 1
+	var island_ids: Array[String] = IslandDirector.island_names()
+	_selected_island_id = island_ids[posmod(week_index, island_ids.size())]
+	_is_weekly_challenge = true
+	ProgressionService.set_selection(_selected_island_id, _selected_role_id)
+	_flight_deck_panel.visible = false
+	_show_toast(("WEEKLY CHALLENGE • SEED %d" % _mission_seed) if _is_english else ("التحدي الأسبوعي • البذرة %d" % _mission_seed))
 	_start_mission()
 
 func _rebuild_biome_content() -> void:
@@ -1800,6 +1849,9 @@ func _build_report_panel() -> void:
 	var restart_button := _make_button("جولة جديدة", Vector2(220, 54))
 	restart_button.pressed.connect(_request_restart)
 	content.add_child(restart_button)
+	var export_button := _make_button("حفظ التقرير كصورة", Vector2(260, 50))
+	export_button.pressed.connect(_export_incident_report)
+	content.add_child(export_button)
 	var hub_button := _make_button("العودة إلى سفينة الطاقم", Vector2(260, 50))
 	hub_button.pressed.connect(_return_to_main_menu)
 	content.add_child(hub_button)
