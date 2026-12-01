@@ -3,7 +3,7 @@ extends Node
 const SAVE_PATH := "user://skyjam_progress.cfg"
 const TEMP_PATH := "user://skyjam_progress.tmp.cfg"
 const BACKUP_PATH := "user://skyjam_progress.bak.cfg"
-const SCHEMA_VERSION := 2
+const SCHEMA_VERSION := 3
 
 var sky_bolts: int = 0
 var experience: int = 0
@@ -11,6 +11,11 @@ var level: int = 1
 var runs: int = 0
 var wins: int = 0
 var best_time: float = 0.0
+var total_combos: int = 0
+var total_rescues: int = 0
+var colossus_defeats: int = 0
+var weekly_challenges_completed: int = 0
+var last_weekly_seed: int = 0
 var selected_island_id: String = "cloudbreak_forest"
 var selected_role_id: String = "navigator"
 var upgrade_levels: Dictionary = {
@@ -46,6 +51,11 @@ func load_profile() -> void:
 	runs = maxi(0, int(config.get_value("profile", "runs", 0)))
 	wins = clampi(int(config.get_value("profile", "wins", 0)), 0, runs)
 	best_time = maxf(0.0, float(config.get_value("profile", "best_time", 0.0)))
+	total_combos = maxi(0, int(config.get_value("profile", "total_combos", 0)))
+	total_rescues = maxi(0, int(config.get_value("profile", "total_rescues", 0)))
+	colossus_defeats = maxi(0, int(config.get_value("profile", "colossus_defeats", 0)))
+	weekly_challenges_completed = maxi(0, int(config.get_value("profile", "weekly_challenges_completed", 0)))
+	last_weekly_seed = maxi(0, int(config.get_value("profile", "last_weekly_seed", 0)))
 	selected_island_id = str(config.get_value("profile", "selected_island_id", "cloudbreak_forest"))
 	selected_role_id = str(config.get_value("profile", "selected_role_id", "navigator"))
 	if not ["cloudbreak_forest", "sunscar_dunes", "frostbell_reach"].has(selected_island_id):
@@ -65,6 +75,11 @@ func save_profile() -> bool:
 	config.set_value("profile", "runs", runs)
 	config.set_value("profile", "wins", wins)
 	config.set_value("profile", "best_time", best_time)
+	config.set_value("profile", "total_combos", total_combos)
+	config.set_value("profile", "total_rescues", total_rescues)
+	config.set_value("profile", "colossus_defeats", colossus_defeats)
+	config.set_value("profile", "weekly_challenges_completed", weekly_challenges_completed)
+	config.set_value("profile", "last_weekly_seed", last_weekly_seed)
 	config.set_value("profile", "selected_island_id", selected_island_id)
 	config.set_value("profile", "selected_role_id", selected_role_id)
 	for upgrade_id in upgrade_levels.keys():
@@ -115,8 +130,16 @@ func set_selection(island_id: String, role_id: String) -> void:
 		selected_role_id = role_id
 	save_profile()
 
-func award_mission(success: bool, elapsed: float, combo_count: int, rescue_count: int) -> int:
+func award_mission(success: bool, elapsed: float, combo_count: int, rescue_count: int, boss_defeated: bool = false, weekly_seed: int = 0) -> int:
 	var reward := reward_for_run(success, combo_count, rescue_count)
+	total_combos += maxi(combo_count, 0)
+	total_rescues += maxi(rescue_count, 0)
+	if success and boss_defeated:
+		colossus_defeats += 1
+	if success and weekly_seed > 0 and weekly_seed != last_weekly_seed:
+		reward += 50
+		weekly_challenges_completed += 1
+		last_weekly_seed = weekly_seed
 	sky_bolts += reward
 	experience += (45 if success else 12) + maxi(combo_count, 0) * 8 + maxi(rescue_count, 0) * 4
 	level = 1 + int(floor(float(experience) / 180.0))
