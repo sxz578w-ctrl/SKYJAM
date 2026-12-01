@@ -525,6 +525,7 @@ func _on_peer_connected(peer_id: int) -> void:
 	_spawn_player(peer_id)
 	if NetworkService.network_enabled:
 		rpc("register_remote_player", peer_id)
+		rpc_id(peer_id, "client_receive_mission_setup", _selected_island_id, _mission_seed)
 
 func _on_peer_disconnected(peer_id: int) -> void:
 	_remove_player(peer_id)
@@ -537,6 +538,7 @@ func _on_connected_to_server() -> void:
 	_start_mission()
 	_network_status("اتصلت بالمضيف" if not _is_english else "Connected to host")
 	if NetworkService.network_enabled:
+		rpc_id(1, "_server_receive_crew_role", _selected_role_id)
 		rpc_id(1, "request_player_snapshot")
 
 func _on_connection_failed() -> void:
@@ -1003,6 +1005,9 @@ func _reset_mission() -> void:
 	_weather_event_pulse_timer = 0.0
 	_rescue_check_timer = 0.0
 	_last_tool_use.clear()
+	_clear_pilot_beacon()
+	_role_cooldowns.clear()
+	_rescue_shields.clear()
 	for index in range(_anchor_progress.size()):
 		_anchor_progress[index] = 0.0
 		_anchor_active[index] = false
@@ -1261,6 +1266,8 @@ func _start_mission() -> void:
 	_mission_finished = false
 	if is_instance_valid(_menu_ui):
 		_menu_ui.visible = false
+	if is_instance_valid(_flight_deck_panel):
+		_flight_deck_panel.visible = false
 	if is_instance_valid(_network_panel):
 		_network_panel.visible = false
 	if is_instance_valid(_report_panel):
@@ -1278,6 +1285,27 @@ func _start_mission() -> void:
 			player_value.set_physics_process(true)
 	_pause_simulation(false)
 	_update_hud()
+	if NetworkService.network_enabled and multiplayer.is_server():
+		rpc("client_receive_mission_setup", _selected_island_id, _mission_seed)
+
+
+@rpc("authority", "call_remote", "reliable")
+func client_receive_mission_setup(island_id: String, mission_seed: int) -> void:
+	if not IslandDirector.island_names().has(island_id):
+		return
+	_selected_island_id = island_id
+	_mission_seed = clampi(mission_seed, 1, 2147483646)
+	_player_roles[multiplayer.get_unique_id()] = _selected_role_id
+	if _world_initialized:
+		_rebuild_biome_content()
+	_refresh_interface()
+
+@rpc("any_peer", "call_remote", "reliable")
+func _server_receive_crew_role(role_id: String) -> void:
+	if not multiplayer.is_server() or not ROLE_IDS.has(role_id):
+		return
+	var sender_id := multiplayer.get_remote_sender_id()
+	_player_roles[sender_id] = role_id
 
 func _open_network_from_menu() -> void:
 	if is_instance_valid(_menu_ui):
@@ -1303,6 +1331,8 @@ func _return_to_main_menu() -> void:
 	_pause_simulation(true)
 	if is_instance_valid(_pause_overlay):
 		_pause_overlay.visible = false
+	if is_instance_valid(_report_panel):
+		_report_panel.visible = false
 	_hud_panel.visible = false
 	_gameplay_panel.visible = false
 	_joystick.visible = false
@@ -1820,6 +1850,7 @@ func _refresh_interface() -> void:
 	if not is_instance_valid(_ui_root):
 		return
 	_ui_root.layout_direction = Control.LAYOUT_DIRECTION_LTR if _is_english else Control.LAYOUT_DIRECTION_RTL
+	_refresh_flight_deck_panel()
 	_language_button.text = "AR" if _is_english else "EN"
 	_theme_button.text = "☾" if _light_theme else "☼"
 	_pause_button.text = ("Resume" if _paused else "Pause") if _is_english else ("متابعة" if _paused else "إيقاف")
