@@ -1592,11 +1592,8 @@ func _launch_from_flight_deck() -> void:
 	_start_mission()
 
 func _launch_weekly_challenge() -> void:
+	_mission_seed = ProgressionService.weekly_seed_for_time(Time.get_unix_time_from_system())
 	var week_index := int(floor(Time.get_unix_time_from_system() / 604800.0))
-	var seed_text := "SKYJAM_WEEKLY_%d" % week_index
-	_mission_seed = int(seed_text.hash() & 0x7fffffff)
-	if _mission_seed == 0:
-		_mission_seed = 1
 	var island_ids: Array[String] = IslandDirector.island_names()
 	_selected_island_id = island_ids[posmod(week_index, island_ids.size())]
 	_is_weekly_challenge = true
