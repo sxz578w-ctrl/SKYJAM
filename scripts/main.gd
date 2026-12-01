@@ -1314,6 +1314,312 @@ func _return_to_main_menu() -> void:
 	if is_instance_valid(_flight_deck_panel):
 		_flight_deck_panel.visible = false
 
+func _build_flight_deck_panel() -> void:
+	_flight_deck_panel = PanelContainer.new()
+	_flight_deck_panel.name = "AirshipFlightDeck"
+	_flight_deck_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_flight_deck_panel.offset_left = -315.0
+	_flight_deck_panel.offset_top = -235.0
+	_flight_deck_panel.offset_right = 315.0
+	_flight_deck_panel.offset_bottom = 235.0
+	_style_panel(_flight_deck_panel)
+	_ui_root.add_child(_flight_deck_panel)
+	_flight_deck_panel.visible = false
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 10)
+	_flight_deck_panel.add_child(content)
+
+	var title := Label.new()
+	title.text = "FLIGHT DECK  •  سفينة SKYJAM"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 25)
+	title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.42))
+	content.add_child(title)
+
+	_flight_deck_stats_label = Label.new()
+	_flight_deck_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_flight_deck_stats_label.add_theme_font_size_override("font_size", 16)
+	content.add_child(_flight_deck_stats_label)
+
+	_flight_deck_island_label = Label.new()
+	_flight_deck_island_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_flight_deck_island_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_flight_deck_island_label.add_theme_font_size_override("font_size", 18)
+	content.add_child(_flight_deck_island_label)
+
+	var island_row := HBoxContainer.new()
+	island_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_child(island_row)
+	var previous_island := _make_button("◀ الجزيرة السابقة", Vector2(190, 48))
+	previous_island.pressed.connect(_cycle_selected_island.bind(-1))
+	island_row.add_child(previous_island)
+	var next_island := _make_button("الجزيرة التالية ▶", Vector2(190, 48))
+	next_island.pressed.connect(_cycle_selected_island.bind(1))
+	island_row.add_child(next_island)
+
+	_flight_deck_role_label = Label.new()
+	_flight_deck_role_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_flight_deck_role_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_flight_deck_role_label.add_theme_font_size_override("font_size", 17)
+	content.add_child(_flight_deck_role_label)
+
+	var role_row := HBoxContainer.new()
+	role_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_child(role_row)
+	var previous_role := _make_button("◀ التخصص السابق", Vector2(190, 48))
+	previous_role.pressed.connect(_cycle_selected_role.bind(-1))
+	role_row.add_child(previous_role)
+	var next_role := _make_button("التخصص التالي ▶", Vector2(190, 48))
+	next_role.pressed.connect(_cycle_selected_role.bind(1))
+	role_row.add_child(next_role)
+
+	_flight_deck_upgrade_label = Label.new()
+	_flight_deck_upgrade_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_flight_deck_upgrade_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_flight_deck_upgrade_label.add_theme_font_size_override("font_size", 15)
+	content.add_child(_flight_deck_upgrade_label)
+
+	var upgrade_row := HBoxContainer.new()
+	upgrade_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_child(upgrade_row)
+	var tool_upgrade := _make_button("معايرة الأدوات", Vector2(185, 48))
+	tool_upgrade.pressed.connect(_purchase_ship_upgrade.bind("tool_power"))
+	upgrade_row.add_child(tool_upgrade)
+	var storm_upgrade := _make_button("عزل العاصفة", Vector2(185, 48))
+	storm_upgrade.pressed.connect(_purchase_ship_upgrade.bind("storm_shield"))
+	upgrade_row.add_child(storm_upgrade)
+	var rescue_upgrade := _make_button("تدريب الإنقاذ", Vector2(185, 48))
+	rescue_upgrade.pressed.connect(_purchase_ship_upgrade.bind("rescue_training"))
+	upgrade_row.add_child(rescue_upgrade)
+
+	var action_row := HBoxContainer.new()
+	action_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_child(action_row)
+	var launch_button := _make_button("ابدأ الرحلة", Vector2(220, 56))
+	launch_button.pressed.connect(_launch_from_flight_deck)
+	action_row.add_child(launch_button)
+	var close_button := _make_button("العودة للقائمة", Vector2(180, 56))
+	close_button.pressed.connect(_close_flight_deck)
+	action_row.add_child(close_button)
+
+	_refresh_flight_deck_panel()
+
+func _open_flight_deck() -> void:
+	if is_instance_valid(_menu_ui):
+		_menu_ui.visible = false
+	_network_panel.visible = false
+	_flight_deck_panel.visible = true
+	_refresh_flight_deck_panel()
+
+func _close_flight_deck() -> void:
+	_flight_deck_panel.visible = false
+	if is_instance_valid(_menu_ui):
+		_menu_ui.visible = true
+
+func _refresh_flight_deck_panel() -> void:
+	if not is_instance_valid(_flight_deck_panel):
+		return
+	var summary: Dictionary = ProgressionService.profile_summary()
+	_flight_deck_stats_label.text = ("LEVEL %d   •   XP %d   •   SKY BOLTS %d   •   WINS %d/%d" % [summary.level, summary.experience, summary.sky_bolts, summary.wins, summary.runs]) if _is_english else ("المستوى %d   •   الخبرة %d   •   Sky Bolts %d   •   الانتصارات %d/%d" % [summary.level, summary.experience, summary.sky_bolts, summary.wins, summary.runs])
+	_flight_deck_island_label.text = "%s\n%s" % [IslandDirector.display_name(_selected_island_id, _is_english), IslandDirector.description(_selected_island_id, _is_english)]
+	_flight_deck_role_label.text = "%s\n%s" % [_role_display_name(_selected_role_id, _is_english), _role_description(_selected_role_id, _is_english)]
+	_flight_deck_upgrade_label.text = ("WORKSHOP UPGRADES\nTool Power %d/5  •  Storm Shield %d/5  •  Rescue Training %d/5" % [ProgressionService.upgrade_level("tool_power"), ProgressionService.upgrade_level("storm_shield"), ProgressionService.upgrade_level("rescue_training")]) if _is_english else ("ترقيات الورشة\nقوة الأدوات %d/5  •  عزل العاصفة %d/5  •  تدريب الإنقاذ %d/5" % [ProgressionService.upgrade_level("tool_power"), ProgressionService.upgrade_level("storm_shield"), ProgressionService.upgrade_level("rescue_training")])
+
+func _cycle_selected_island(direction: int) -> void:
+	var islands: Array[String] = IslandDirector.island_names()
+	var current_index: int = islands.find(_selected_island_id)
+	_selected_island_id = islands[posmod(current_index + direction, islands.size())]
+	ProgressionService.set_selection(_selected_island_id, _selected_role_id)
+	_refresh_flight_deck_panel()
+
+func _cycle_selected_role(direction: int) -> void:
+	var current_index: int = ROLE_IDS.find(_selected_role_id)
+	_selected_role_id = ROLE_IDS[posmod(current_index + direction, ROLE_IDS.size())]
+	ProgressionService.set_selection(_selected_island_id, _selected_role_id)
+	_refresh_flight_deck_panel()
+
+func _purchase_ship_upgrade(upgrade_id: String) -> void:
+	var success: bool = ProgressionService.buy_upgrade(upgrade_id)
+	if success:
+		_show_toast("تم شراء ترقية السفينة وحفظها" if not _is_english else "Ship upgrade purchased and saved")
+	else:
+		_show_toast("لا توجد Sky Bolts كافية أو وصلت الترقية للحد الأقصى" if not _is_english else "Not enough Sky Bolts or upgrade is already maxed")
+	_refresh_flight_deck_panel()
+
+func _launch_from_flight_deck() -> void:
+	_mission_seed = randi_range(1, 2147483646)
+	ProgressionService.set_selection(_selected_island_id, _selected_role_id)
+	_flight_deck_panel.visible = false
+	_start_mission()
+
+func _rebuild_biome_content() -> void:
+	for island_id in IslandDirector.island_names():
+		var old_root := get_node_or_null("Biome_" + island_id)
+		if old_root != null:
+			remove_child(old_root)
+			old_root.free()
+	for index in range(3):
+		var island_id: String = IslandDirector.island_names()[index]
+		IslandDirector.build_biome(self, island_id, _mission_seed + index * 7919)
+	_activate_selected_biome()
+
+func _activate_selected_biome() -> void:
+	for island_id in IslandDirector.island_names():
+		var biome_root := get_node_or_null("Biome_" + island_id) as Node3D
+		if biome_root != null:
+			biome_root.visible = island_id == _selected_island_id
+	var world_environment := get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if world_environment == null:
+		return
+	var environment := world_environment.environment
+	match _selected_island_id:
+		"sunscar_dunes":
+			environment.background_color = Color(0.68, 0.48, 0.32)
+			environment.ambient_light_color = Color(0.95, 0.74, 0.52)
+		"frostbell_reach":
+			environment.background_color = Color(0.34, 0.58, 0.76)
+			environment.ambient_light_color = Color(0.62, 0.82, 0.95)
+		_:
+			environment.background_color = Color(0.40, 0.72, 0.88)
+			environment.ambient_light_color = Color(0.72, 0.82, 0.91)
+
+func _role_display_name(role_id: String, english: bool = false) -> String:
+	match role_id:
+		"engineer":
+			return "Engineer" if english else "المهندس"
+		"rescuer":
+			return "Rescuer" if english else "المنقذ"
+		"pilot":
+			return "Pilot" if english else "الطيار"
+		_:
+			return "Navigator" if english else "الملاح"
+
+func _role_description(role_id: String, english: bool = false) -> String:
+	match role_id:
+		"engineer":
+			return "Quick Calibration: charge the nearest anchor by 30." if english else "المعايرة السريعة: يشحن أقرب جهاز طقس بمقدار 30."
+		"rescuer":
+			return "Rescue Line: removes storm pressure and grants one free rescue." if english else "حبل الإنقاذ: يخفض ضغط العاصفة ويمنح عملية إنقاذ مجانية."
+		"pilot":
+			return "Airship Beacon: creates a temporary extraction point for the crew." if english else "منارة السفينة: تنشئ نقطة استخراج مؤقتة للطاقم."
+		_:
+			return "Weather Scan: reveals island status and reduces storm pressure." if english else "مسح الطقس: يكشف حالة الجزيرة ويخفّض ضغط العاصفة."
+
+func _role_ability_name(role_id: String) -> String:
+	match role_id:
+		"engineer":
+			return "ENGINEER  •  CALIBRATE" if _is_english else "المهندس • معايرة"
+		"rescuer":
+			return "RESCUER  •  RESCUE LINE" if _is_english else "المنقذ • حبل الإنقاذ"
+		"pilot":
+			return "PILOT  •  BEACON" if _is_english else "الطيار • المنارة"
+		_:
+			return "NAVIGATOR  •  SCAN" if _is_english else "الملاح • مسح الطقس"
+
+func _on_role_ability_pressed() -> void:
+	if _mission_finished or _paused or not _game_started:
+		return
+	var local_peer: int = multiplayer.get_unique_id()
+	if multiplayer.is_server():
+		_server_use_role_ability(local_peer)
+	elif NetworkService.network_enabled:
+		rpc_id(1, "_server_request_role_ability")
+
+@rpc("any_peer", "call_remote", "reliable")
+func _server_request_role_ability() -> void:
+	if multiplayer.is_server():
+		_server_use_role_ability(multiplayer.get_remote_sender_id())
+
+func _server_use_role_ability(peer_id: int) -> void:
+	if _mission_finished or _paused:
+		return
+	var role_id: String = str(_player_roles.get(peer_id, _selected_role_id))
+	var now: int = Time.get_ticks_msec()
+	var ready_at: int = int(_role_cooldowns.get(peer_id, 0))
+	if now < ready_at:
+		_show_toast("القدرة قيد التبريد" if not _is_english else "Ability is cooling down")
+		return
+	var player := _players.get(peer_id) as CharacterBody3D
+	if player == null:
+		return
+	_role_cooldowns[peer_id] = now + 55000
+	match role_id:
+		"engineer":
+			var index := _nearest_anchor(player.global_position)
+			if index < 0 or player.global_position.distance_to(_anchor_nodes[index].global_position) > 8.0 or _anchor_active[index]:
+				_show_toast("اقترب من جهاز غير مكتمل لاستخدام المعايرة" if not _is_english else "Move near an incomplete anchor to calibrate")
+				_role_cooldowns[peer_id] = now
+				return
+			_anchor_progress[index] = GameRules.advance_progress(_anchor_progress[index], 30.0 + ProgressionService.anchor_power_bonus())
+			if _anchor_progress[index] >= 100.0:
+				_anchor_active[index] = true
+				_storm_pressure = GameRules.normalize_storm(_storm_pressure - 8.0)
+			_show_toast("معايرة سريعة: تم شحن الجهاز" if not _is_english else "Quick Calibration: anchor charged")
+		"rescuer":
+			_storm_pressure = GameRules.normalize_storm(_storm_pressure - 12.0)
+			_rescue_shields[peer_id] = 1
+			_show_toast("خط الإنقاذ جاهز: إنقاذ واحد دون عقوبة عاصفة" if not _is_english else "Rescue Line ready: one rescue without storm penalty")
+		"pilot":
+			if NetworkService.network_enabled:
+				rpc("client_show_pilot_beacon", player.global_position, 50.0)
+			else:
+				client_show_pilot_beacon(player.global_position, 50.0)
+			_show_toast("تم نشر منارة استخراج لمدة 50 ثانية" if not _is_english else "Extraction beacon deployed for 50 seconds")
+		_:
+			_storm_pressure = GameRules.normalize_storm(_storm_pressure - 7.0)
+			var state_text := "%s • %d/3 • %s" % [IslandDirector.display_name(_selected_island_id, _is_english), GameRules.count_active(_anchor_active), _weather_event_display_name(_weather_event_type)]
+			_show_toast(("WEATHER SCAN: " if _is_english else "مسح الطقس: ") + state_text)
+	_publish_game_state()
+
+@rpc("authority", "call_local", "reliable")
+func client_show_pilot_beacon(position: Vector3, duration: float) -> void:
+	_pilot_beacon_position = position
+	_pilot_beacon_time_left = duration
+	if is_instance_valid(_pilot_beacon_node):
+		_pilot_beacon_node.queue_free()
+	_pilot_beacon_node = Node3D.new()
+	_pilot_beacon_node.name = "PilotExtractionBeacon"
+	_pilot_beacon_node.position = position
+	add_child(_pilot_beacon_node)
+	var base := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.9
+	mesh.bottom_radius = 0.9
+	mesh.height = 0.16
+	base.mesh = mesh
+	base.material_override = _material(Color(0.08, 0.62, 0.94), 0.28)
+	base.position.y = 0.12
+	_pilot_beacon_node.add_child(base)
+	var ring := MeshInstance3D.new()
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.9
+	ring_mesh.outer_radius = 1.08
+	ring.mesh = ring_mesh
+	ring.position.y = 0.35
+	ring.material_override = _material(Color(0.18, 0.78, 1.0), 0.18)
+	_pilot_beacon_node.add_child(ring)
+	var light := OmniLight3D.new()
+	light.position.y = 1.1
+	light.light_color = Color(0.16, 0.72, 1.0)
+	light.light_energy = 1.4
+	light.omni_range = 6.0
+	_pilot_beacon_node.add_child(light)
+
+func _clear_pilot_beacon() -> void:
+	if NetworkService.network_enabled and multiplayer.is_server():
+		rpc("client_clear_pilot_beacon")
+	else:
+		client_clear_pilot_beacon()
+
+@rpc("authority", "call_local", "reliable")
+func client_clear_pilot_beacon() -> void:
+	if is_instance_valid(_pilot_beacon_node):
+		_pilot_beacon_node.queue_free()
+	_pilot_beacon_node = null
+	_pilot_beacon_time_left = 0.0
+	_pilot_beacon_position = Vector3.ZERO
+
 func _build_network_panel() -> void:
 	_network_panel = PanelContainer.new()
 	_network_panel.set_anchors_preset(Control.PRESET_CENTER)
