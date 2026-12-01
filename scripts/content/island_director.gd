@@ -46,7 +46,7 @@ static func objective_position(island_id: String) -> Vector3:
 		"frostbell_reach":
 			return Vector3(9.0, 0.2, -11.0)
 		_:
-			return Vector3(0.0, 0.2, -12.0)
+			return Vector3(-9.0, 0.2, -12.0)
 
 static func objective_name(island_id: String, english: bool = false) -> String:
 	match island_id:
