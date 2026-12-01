@@ -30,6 +30,42 @@ static func description(island_id: String, english: bool = false) -> String:
 		_:
 			return "Tall canopy, wind turbines and suspended forest paths." if english else "أشجار شاهقة وتوربينات رياح ومسارات غابية معلقة."
 
+static func objective_tool(island_id: String) -> String:
+	match island_id:
+		"sunscar_dunes":
+			return "rain"
+		"frostbell_reach":
+			return "lightning"
+		_:
+			return "wind"
+
+static func objective_position(island_id: String) -> Vector3:
+	match island_id:
+		"sunscar_dunes":
+			return Vector3(-8.5, 0.16, 3.8)
+		"frostbell_reach":
+			return Vector3(9.0, 0.2, -11.0)
+		_:
+			return Vector3(0.0, 0.2, -12.0)
+
+static func objective_name(island_id: String, english: bool = false) -> String:
+	match island_id:
+		"sunscar_dunes":
+			return "Oasis Reservoir" if english else "خزان الواحة"
+		"frostbell_reach":
+			return "Frost Beacon" if english else "منارة الجليد"
+		_:
+			return "Cloudbreak Turbine" if english else "توربين شق السحب"
+
+static func objective_description(island_id: String, english: bool = false) -> String:
+	match island_id:
+		"sunscar_dunes":
+			return "Use Rain to refill and cool the exposed oasis reservoir." if english else "استخدم المطر لملء خزان الواحة وتبريده."
+		"frostbell_reach":
+			return "Use Lightning to thaw and energize the frozen beacon." if english else "استخدم البرق لإذابة منارة الجليد وتشغيلها."
+		_:
+			return "Use Wind to restart the central turbine and restore the canopy airflow." if english else "استخدم الرياح لإعادة تشغيل التوربين المركزي واستعادة تيارات الغابة."
+
 static func storm_multiplier(island_id: String) -> float:
 	match island_id:
 		"sunscar_dunes":
