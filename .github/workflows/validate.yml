@@ -68,6 +68,9 @@ jobs:
       - name: Verify Sky Colossus encounter
         run: godot --headless --path . --script res://tests/test_sky_colossus.gd
 
+      - name: Verify walkable airship hub integration
+        run: godot --headless --path . --script res://tests/test_airship_hub.gd
+
       - name: Export Windows Desktop build
         run: |
           mkdir -p build
