@@ -44,6 +44,10 @@ func _run_content_tests() -> void:
 	assert(weekly_seed_a > 0, "Weekly challenge seed must be positive.")
 	assert(weekly_seed_a == weekly_seed_b, "Weekly challenge seed must be stable within one week.")
 	assert(weekly_seed_a != weekly_seed_next, "A new week must produce a different challenge seed.")
+	assert(not bool(progression.call("has_completed_weekly_challenge", weekly_seed_a)), "A new weekly seed must be claimable.")
+	progression.set("weekly_completed_seeds", [weekly_seed_a])
+	assert(bool(progression.call("has_completed_weekly_challenge", weekly_seed_a)), "A completed weekly seed must not be claimable again.")
+	assert(not bool(progression.call("has_completed_weekly_challenge", weekly_seed_next)), "A different weekly seed must remain claimable.")
 
 	print("SKYJAM content systems: three biomes, deterministic set dressing, animated turbines and progression formulas passed.")
 	world_root.queue_free()
